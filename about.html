@@ -2,20 +2,24 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.37">
+<meta name="generator" content="quarto-1.10.18">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="Global health data analyst and open-source R package maintainer based in Manila.">
 
 <title>Shanlong Ding</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -38,10 +42,10 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-7f8f88aac4f3542376d5c11b86a4c14d.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-a0f9fd0d421825b736dc1bbcbcba2219.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-52cb078d0509fc0241c27ccc5b9d5e9d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -74,7 +78,7 @@ ul.task-list li input[type="checkbox"] {
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-fixed fullcontent quarto-light">
+<body class="nav-fixed quarto-light">
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -93,7 +97,11 @@ ul.task-list li input[type="checkbox"] {
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link" href="./index.html"> 
-<span class="menu-text">Home</span></a>
+<span class="menu-text">Notes</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./coverage.html"> 
+<span class="menu-text">Worked example</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link active" href="./about.html" aria-current="page"> 
@@ -101,6 +109,10 @@ ul.task-list li input[type="checkbox"] {
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://shanlong-who.github.io/"> 
+<span class="menu-text">Portfolio ↗</span></a>
+  </li>  
   <li class="nav-item compact">
     <a class="nav-link" href="https://github.com/shanlong-who"> <i class="bi bi-github" role="img" aria-label="GitHub">
 </i> 
@@ -122,20 +134,37 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+  <ul>
+  <li><a href="#about-these-notes" id="toc-about-these-notes" class="nav-link active" data-scroll-target="#about-these-notes">About these notes</a></li>
+  <li><a href="#tools-i-maintain" id="toc-tools-i-maintain" class="nav-link" data-scroll-target="#tools-i-maintain">Tools I maintain</a></li>
+  <li><a href="#background" id="toc-background" class="nav-link" data-scroll-target="#background">Background</a></li>
+  </ul>
+</nav>
+    </div>
 <!-- main -->
 <div class="quarto-about-trestles">
   <div class="about-entity">
-    <img src="maomi.jpg" class="about-image
+    <img src="maomi.jpg" alt="My two cats resting together" class="about-image
   rounded " style="width: 20em;">
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Shanlong Ding</h1>
 </div>
+<div>
+  <div class="description">
+    Global health data analyst and open-source R package maintainer based in Manila.
+  </div>
+</div>
 <div class="quarto-title-meta">
   </div>
 </header>
     <div class="about-links">
+  <a href="https://shanlong-who.github.io/" class="about-link" rel="" target="">
+     <span class="about-link-text">Portfolio</span>
+  </a>
   <a href="https://github.com/shanlong-who" class="about-link" rel="" target="">
     <i class="bi bi-github"></i>
      <span class="about-link-text">GitHub</span>
@@ -147,16 +176,24 @@ ul.task-list li input[type="checkbox"] {
   <a href="https://orcid.org/0000-0001-9048-6670" class="about-link" rel="" target="">
      <span class="about-link-text">ORCID</span>
   </a>
-  <a href="https://cran.r-project.org/package=DSIR" class="about-link" rel="" target="">
-    <i class="bi bi-box-seam"></i>
-     <span class="about-link-text">DSIR on CRAN</span>
-  </a>
 </div>
   </div>
   <div class="about-contents"><main class="content" id="quarto-document-content">
-<p>I work on health information and data science at the WHO Regional Office for the Western Pacific. My focus is turning routine health data into decision-relevant intelligence — through indicator monitoring, reproducible analytical workflows in R, and data visualization.</p>
-<p>I’m the author of <a href="https://shanlong-who.github.io/DSIR/">DSIR</a>, an R package for global-health data work that provides unified access to the WHO Global Health Observatory and UN SDG indicator APIs, along with WHO-style <code>ggplot2</code> and <code>flextable</code> themes for consistent reporting.</p>
-<p>I hold a PhD in microbiology and came to data science through public health. This blog is where I share notes on R, WHO and SDG data workflows, and the small tools I build along the way.</p>
+
+<section id="about-these-notes" class="level2">
+<h2 data-anchor-id="about-these-notes">About these notes</h2>
+<p>I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.</p>
+<p>I started this blog to share the parts of an analysis that can be hard to see in a finished figure. In <a href="./coverage.html">a short example</a>, I check nine country-year observations before plotting measles vaccination coverage.</p>
+</section>
+<section id="tools-i-maintain" class="level2">
+<h2 data-anchor-id="tools-i-maintain">Tools I maintain</h2>
+<p>I maintain three packages on CRAN. <a href="https://cran.r-project.org/package=DSIR">DSIR</a> retrieves health indicators and helps check their definitions. <a href="https://cran.r-project.org/package=exmort">exmort</a> compares recorded deaths with statistical baselines. <a href="https://cran.r-project.org/package=cataScience">cataScience</a> turns a cat café into a bilingual data classroom.</p>
+<p>I also work on <a href="https://shanlong-who.github.io/ggforma/gallery/index.html">statistical graphics</a>, <a href="https://shanlong-who.github.io/projects/global-health-data.html">source checks for AI-assisted searches</a> and <a href="https://shanlong-who.github.io/spar-insights/">SPAR self-assessment data</a>.</p>
+</section>
+<section id="background" class="level2">
+<h2 data-anchor-id="background">Background</h2>
+<p>Before moving to Manila, I worked on health security at WHO headquarters in Geneva. I hold a doctorate in medical sciences from Peking University. My doctoral research focused on hepatocellular carcinoma associated with hepatitis B virus infection.</p>
+<p><a href="https://shanlong-who.github.io/about/#publications">Selected publications</a> · <a href="https://shanlong-who.github.io/zh/about/">中文简介</a> · <a href="mailto:dings@who.int">Contact me</a></p>
 <div class="callout callout-style-simple callout-note">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
@@ -169,6 +206,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 
 
+</section>
 </main></div>
 </div>
  <!-- /main -->
@@ -238,7 +276,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/shanlong-who\.github\.io\/DSIR-blog");
+        var filterRegex = new RegExp("https:\/\/shanlong-who\.github\.io\/DSIR-blog\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
@@ -569,13 +607,34 @@ ul.task-list li input[type="checkbox"] {
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
 <p>© 2026 Shanlong Ding</p>
-</div>
-    <div class="nav-footer-right">
+</div>   
+    <div class="nav-footer-center">
       &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="https://shanlong-who.github.io/projects/">
+<p>Projects</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://shanlong-who.github.io/about/#publications">
+<p>Publications</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://orcid.org/0000-0001-9048-6670">
+<p>ORCID</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="./index.xml">
+<p>RSS</p>
+</a>
+  </li>  
+</ul>
     </div>
   </div>
 </footer>

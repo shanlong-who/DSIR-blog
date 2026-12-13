@@ -8,8 +8,15 @@
 <title>Shanlong Ding</title>
 <link>https://shanlong-who.github.io/DSIR-blog/</link>
 <atom:link href="https://shanlong-who.github.io/DSIR-blog/index.xml" rel="self" type="application/rss+xml"/>
-<description>Notes on global-health data science, R, and WHO data workflows</description>
-<generator>quarto-1.9.38</generator>
+<description>Practical notes by Shanlong Ding on working with WHO and UN data, checking health indicators and comparing mortality estimates in R.</description>
+<image>
+<url>https://shanlong-who.github.io/DSIR-blog/mcv2.png</url>
+<title>Shanlong Ding</title>
+<link>https://shanlong-who.github.io/DSIR-blog/</link>
+<height>67</height>
+<width>144</width>
+</image>
+<generator>quarto-1.10.18</generator>
 <lastBuildDate>Sat, 03 Oct 2026 16:00:00 GMT</lastBuildDate>
 <item>
   <title>DSIR 0.10.0: keep the detail behind health indicators</title>
@@ -22,7 +29,7 @@
 
 
 <p>The <a href="../../posts/dsir-intro/index.html">first DSIR post</a> introduced a shared format for WHO GHO and UN SDG data. <a href="https://github.com/shanlong-who/DSIR/blob/main/NEWS.md">DSIR 0.10.0</a> adds ways to inspect and keep the detail behind each observation: population breakdowns, units, sources, and notes. Both cleaners still return the same 15 columns by default.</p>
-<p>These examples require <strong>DSIR 0.10.0 or later</strong> and <code>dplyr</code>. See the <a href="https://github.com/shanlong-who/DSIR#installation">public repository</a> for installation instructions. The first two examples call the live UN SDG API; the displayed results were retrieved on 4 October 2026.</p>
+<p>These examples require <strong>DSIR 0.10.0 or later</strong> and <code>dplyr</code>. See the <a href="https://github.com/shanlong-who/DSIR#choose-one-installation">public repository</a> for installation instructions. The first two examples call the live UN SDG API; the displayed results were retrieved on 4 October 2026.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
@@ -127,7 +134,7 @@ font-style: inherit;">8</span>L)</span></code></pre></div></div>
 </section>
 <section id="select-a-stratum-and-retain-its-context" class="level2">
 <h2 class="anchored" data-anchor-id="select-a-stratum-and-retain-its-context">2. Select a stratum and retain its context</h2>
-<p>This follows the <a href="https://github.com/shanlong-who/DSIR#un-sdg-api">documented national-total example</a> for the Philippines. Dimension names and codes are exact and case-sensitive.</p>
+<p>This follows the <a href="https://github.com/shanlong-who/DSIR/blob/9b585c90f495ff33f8a92b66cce1706dfee8790d/README.md#un-sdg-api">documented national-total example</a> for the Philippines. Dimension names and codes are exact and case-sensitive.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1">national.raw <span class="ot" style="color: #003B4F;
 background-color: null;

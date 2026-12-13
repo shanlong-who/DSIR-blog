@@ -44,16 +44,72 @@
   {
     "objectID": "index.html",
     "href": "index.html",
-    "title": "Shanlong Ding",
+    "title": "Health data in R",
     "section": "",
-    "text": "Welcome. This is where I write about working with global-health data in R — WHO and UN SDG indicator APIs, reproducible analytical workflows, and the small tools I build along the way.\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDSIR 0.10.0: keep the detail behind health indicators\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nreproducibility\n\n\n\nDiscover official SDG dimension codes, select population strata, and retain source metadata, with three runnable examples using DSIR 0.10.0.\n\n\n\n\n\nOct 4, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nOne tidy workflow for WHO GHO and UN SDG data in R: introducing DSIR\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nggplot2\n\n\n\nDSIR bundles WHO Member State metadata, lightweight clients for the GHO and UN SDG indicator APIs, and reusable WHO-style ggplot2 and flextable themes — so global-health data work in R takes less glue code and produces consistent charts and tables.\n\n\n\n\n\nJun 2, 2026\n\n\nShanlong Ding\n\n\n\n\n\nNo matching items"
+    "text": "Shanlong Ding · Field notes\n    Health data in R\n    I write about the checks behind a chart. Which years are missing? Who is in the denominator? How much does a mortality estimate depend on the baseline?\n    Read the notes ↓Explore my tools ↗\n  \n  \n    Worked example · DSIR\n    \n    Check the data before drawing a trend →\n  \n\nTechnical notesSubscribe via RSS ↗\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDSIR 0.10.0: keep the detail behind health indicators\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nreproducibility\n\n\n\nDiscover official SDG dimension codes, select population strata, and retain source metadata, with three runnable examples using DSIR 0.10.0.\n\n\n\n\n\nOct 4, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nOne tidy workflow for WHO GHO and UN SDG data in R: introducing DSIR\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nggplot2\n\n\n\nDSIR bundles WHO Member State metadata, lightweight clients for the GHO and UN SDG indicator APIs, and reusable WHO-style ggplot2 and flextable themes — so global-health data work in R takes less glue code and produces consistent charts and tables.\n\n\n\n\n\nJun 2, 2026\n\n\nShanlong Ding\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "about.html",
     "href": "about.html",
     "title": "Shanlong Ding",
     "section": "",
-    "text": "I work on health information and data science at the WHO Regional Office for the Western Pacific. My focus is turning routine health data into decision-relevant intelligence — through indicator monitoring, reproducible analytical workflows in R, and data visualization.\nI’m the author of DSIR, an R package for global-health data work that provides unified access to the WHO Global Health Observatory and UN SDG indicator APIs, along with WHO-style ggplot2 and flextable themes for consistent reporting.\nI hold a PhD in microbiology and came to data science through public health. This blog is where I share notes on R, WHO and SDG data workflows, and the small tools I build along the way.\n\n\n\n\n\n\nThe views expressed on this blog are my own and do not necessarily reflect those of my employer."
+    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+  },
+  {
+    "objectID": "about.html#about-these-notes",
+    "href": "about.html#about-these-notes",
+    "title": "Shanlong Ding",
+    "section": "",
+    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+  },
+  {
+    "objectID": "about.html#tools-i-maintain",
+    "href": "about.html#tools-i-maintain",
+    "title": "Shanlong Ding",
+    "section": "Tools I maintain",
+    "text": "Tools I maintain\nI maintain three packages on CRAN. DSIR retrieves health indicators and helps check their definitions. exmort compares recorded deaths with statistical baselines. cataScience turns a cat café into a bilingual data classroom.\nI also work on statistical graphics, source checks for AI-assisted searches and SPAR self-assessment data."
+  },
+  {
+    "objectID": "about.html#background",
+    "href": "about.html#background",
+    "title": "Shanlong Ding",
+    "section": "Background",
+    "text": "Background\nBefore moving to Manila, I worked on health security at WHO headquarters in Geneva. I hold a doctorate in medical sciences from Peking University. My doctoral research focused on hepatocellular carcinoma associated with hepatitis B virus infection.\nSelected publications · 中文简介 · Contact me\n\n\n\n\n\n\nThe views expressed on this blog are my own and do not necessarily reflect those of my employer."
+  },
+  {
+    "objectID": "coverage.html",
+    "href": "coverage.html",
+    "title": "Check the data before drawing a trend",
+    "section": "",
+    "text": "In 2023, Lao PDR and the Philippines had the same reported coverage for the second dose of measles vaccine, 69%. The two lines meet in the chart. How do we know there is an observation for each country at that point?"
+  },
+  {
+    "objectID": "coverage.html#set-up-the-example",
+    "href": "coverage.html#set-up-the-example",
+    "title": "Check the data before drawing a trend",
+    "section": "Set up the example",
+    "text": "Set up the example\nI used DSIR v0.22.0 and R 4.6.2. The tagged version includes the coverage check used here. To follow along, install it once and start a fresh R session.\n# install.packages(\"remotes\")\nremotes::install_github(\"shanlong-who/DSIR@v0.22.0\", upgrade = \"never\")"
+  },
+  {
+    "objectID": "coverage.html#specify-the-series",
+    "href": "coverage.html#specify-the-series",
+    "title": "Check the data before drawing a trend",
+    "section": "Specify the series",
+    "text": "Specify the series\nI want one value per country per year. I use the WHO Global Health Observatory series MCV2 and specify xMart so that the source is explicit. This step needs an internet connection.\nlibrary(DSIR)\n\ncountries &lt;- c(\"LAO\", \"PHL\", \"VNM\")\nyears &lt;- 2022:2024\nx &lt;- gho_data(\n  \"MCV2\", area = countries, backend = \"xmart\",\n  year_from = min(years), year_to = max(years),\n  keep_dimensions = TRUE, keep_metadata = TRUE\n)\ndsir_metadata(x)$sources\nLook at the indicator definition, unit and population. A table can have nine rows even if it contains a duplicate for one country and a gap for another."
+  },
+  {
+    "objectID": "coverage.html#check-the-country-year-grid",
+    "href": "coverage.html#check-the-country-year-grid",
+    "title": "Check the data before drawing a trend",
+    "section": "Check the country-year grid",
+    "text": "Check the country-year grid\ncoverage &lt;- dsir_check_coverage(x, countries, years)\nprint(coverage[, c(\"iso3\", \"year\", \"status\")])\n\nexpected &lt;- expand.grid(iso3 = countries, year = years)\nkey &lt;- function(d) paste(d$iso3, d$year, sep = \"/\")\nstopifnot(\n  setequal(key(x), key(expected)),\n  !anyDuplicated(key(x)),\n  all(coverage$status %in% \"observed\"),\n  all(is.finite(x$value_num)),\n  all(x$value_num &gt;= 0 & x$value_num &lt;= 100)\n)\nIf a check fails, inspect the original response and its warnings. A duplicate may indicate a second population group. A failed request leaves the value unknown. Filling either case with zero would change the trend."
+  },
+  {
+    "objectID": "coverage.html#read-the-values",
+    "href": "coverage.html#read-the-values",
+    "title": "Check the data before drawing a trend",
+    "section": "Read the values",
+    "text": "Read the values\nThese are the percentages in the 13 December 2026 retrieval. The provider may revise them.\n\n\n\nCountry\n2022\n2023\n2024\n\n\n\n\nLao PDR\n57\n69\n66\n\n\nPhilippines\n64\n69\n71\n\n\nViet Nam\n81\n86\n95\n\n\n\nprint(as.data.frame(x)[, c(\"iso3\", \"year\", \"value_num\")])\nplot(x, type = \"trend\", label_last = TRUE,\n     title = \"Second dose of measles vaccine (MCV2)\",\n     ylab = \"Coverage (%)\")\nThe 2023 values coincide. Between 2023 and 2024, coverage fell by three percentage points in Lao PDR and rose by two in the Philippines. The chart shows the change. Explaining why it happened requires more evidence.\nFor a reproducible report, keep the retrieved object with its metadata, the package version and the date. See the snapshot guide and the DSIR function guide.\nAll notes · 中文项目介绍"
   },
   {
     "objectID": "posts/dsir-0-10-0/index.html",
