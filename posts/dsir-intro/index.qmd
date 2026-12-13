@@ -10,7 +10,7 @@ description: >
   charts and tables.
 image: index.jpg
 execute:
-  freeze: auto
+  freeze: true
   warning: false
   message: false
 ---

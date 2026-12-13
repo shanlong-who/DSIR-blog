@@ -8,7 +8,7 @@ description: >
   source metadata, with three runnable examples using DSIR 0.10.0.
 image: index.jpg
 execute:
-  freeze: auto
+  freeze: true
   error: false
   warning: true
   message: false
@@ -21,7 +21,7 @@ breakdowns, units, sources, and notes. Both cleaners still return the same
 15 columns by default.
 
 These examples require **DSIR 0.10.0 or later** and `dplyr`. See the
-[public repository](https://github.com/shanlong-who/DSIR#installation) for
+[public repository](https://github.com/shanlong-who/DSIR#choose-one-installation) for
 installation instructions. The first two examples call the live UN SDG API;
 the displayed results were retrieved on 4 October 2026.
 
@@ -59,7 +59,7 @@ A category in the codebook does not guarantee observations for every country.
 
 ## 2. Select a stratum and retain its context
 
-This follows the [documented national-total example](https://github.com/shanlong-who/DSIR#un-sdg-api)
+This follows the [documented national-total example](https://github.com/shanlong-who/DSIR/blob/9b585c90f495ff33f8a92b66cce1706dfee8790d/README.md#un-sdg-api)
 for the Philippines. Dimension names and codes are exact and case-sensitive.
 
 ```{r}

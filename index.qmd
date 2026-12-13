@@ -1,19 +1,35 @@
 ---
-title: "Shanlong Ding"
-subtitle: "Global-health data science · R · WHO data workflows"
+pagetitle: "Health data in R"
+description: "Practical notes by Shanlong Ding on working with WHO and UN data, checking health indicators and comparing mortality estimates in R."
+image: mcv2.png
 listing:
-  contents: posts          # lists every post in the posts/ folder
+  contents: posts
   sort: "date desc"
   type: default
-  categories: true         # shows a category sidebar (R, SDG, WHO, …)
+  categories: true
   sort-ui: false
   filter-ui: false
   feed:
-    type: full             # full-content RSS — required by R-bloggers
+    type: full
+    title: "Shanlong Ding"
 page-layout: full
-title-block-banner: true
+title-block-style: none
+toc: false
 ---
 
-Welcome. This is where I write about working with global-health data in R —
-WHO and UN SDG indicator APIs, reproducible analytical workflows, and the
-small tools I build along the way.
+```{=html}
+<section class="notebook">
+  <div class="welcome-copy">
+    <p class="topic">Shanlong Ding · Field notes</p>
+    <h1>Health data <em>in R</em></h1>
+    <p>I write about the checks behind a chart. Which years are missing? Who is in the denominator? How much does a mortality estimate depend on the baseline?</p>
+    <div class="jump"><a href="#notes">Read the notes ↓</a><a href="https://shanlong-who.github.io/projects/">Explore my tools ↗</a></div>
+  </div>
+  <a class="worked" href="coverage.html">
+    <span class="topic">Worked example · DSIR</span>
+    <img src="mcv2.png" width="1425" height="660" alt="Second-dose measles vaccine coverage in Lao PDR, the Philippines and Viet Nam from 2022 to 2024.">
+    <strong>Check the data before drawing a trend <span aria-hidden="true">→</span></strong>
+  </a>
+</section>
+<div class="note-head"><h2 id="notes" class="no-anchor">Technical notes</h2><a href="index.xml">Subscribe via RSS ↗</a></div>
+```

@@ -4,19 +4,20 @@ project:
 
 website:
   title: "Shanlong Ding"
-  description: "Notes on global-health data science, R, and WHO data workflows"
-  # IMPORTANT: set this to your real published URL. It is what makes the
-  # RSS feed use absolute links — R-bloggers will reject relative ones.
-  # If you publish to a repo named "blog":      https://shanlong-who.github.io/blog
-  # If you publish to "shanlong-who.github.io": https://shanlong-who.github.io
-  site-url: https://shanlong-who.github.io/DSIR-blog
+  description: "Field notes on R, global health indicators and mortality estimation by Shanlong Ding."
+  site-url: https://shanlong-who.github.io/DSIR-blog/
   navbar:
+    background: light
     left:
       - href: index.qmd
-        text: Home
+        text: Notes
+      - href: coverage.qmd
+        text: Worked example
       - href: about.qmd
         text: About
     right:
+      - href: https://shanlong-who.github.io/
+        text: Portfolio ↗
       - icon: github
         href: https://github.com/shanlong-who
         aria-label: GitHub
@@ -24,13 +25,25 @@ website:
         href: index.xml
         aria-label: RSS feed
   page-footer:
-    center: "© 2026 Shanlong Ding"
+    background: light
+    left: "© 2026 Shanlong Ding"
+    right:
+      - text: Projects
+        href: https://shanlong-who.github.io/projects/
+      - text: Publications
+        href: https://shanlong-who.github.io/about/#publications
+      - text: ORCID
+        href: https://orcid.org/0000-0001-9048-6670
+      - text: RSS
+        href: index.xml
 
 format:
   html:
     theme: cosmo
     css: styles.css
     toc: true
+    code-copy: true
+    code-overflow: wrap
 
 execute:
-  freeze: auto
+  freeze: true

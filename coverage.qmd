@@ -1,0 +1,84 @@
+---
+title: "Check the data before drawing a trend"
+subtitle: "Three countries, three years and a vaccination indicator"
+description: "A worked DSIR example that checks the country-year grid for MCV2 before plotting WHO data in R."
+author: Shanlong Ding
+image: mcv2.png
+toc: true
+toc-title: "In this example"
+title-block-banner: true
+---
+
+In 2023, Lao PDR and the Philippines had the same reported coverage for the second dose of measles vaccine, 69%. The two lines meet in the chart. How do we know there is an observation for each country at that point?
+
+![Second-dose measles vaccine coverage in Lao PDR, the Philippines and Viet Nam. The first two series overlap in 2023.](mcv2.png){fig-alt="Coverage rose from 57 to 66 percent in Lao PDR, 64 to 71 percent in the Philippines and 81 to 95 percent in Viet Nam between 2022 and 2024."}
+
+## Set up the example
+
+I used [DSIR v0.22.0](https://github.com/shanlong-who/DSIR/releases/tag/v0.22.0) and R 4.6.2. The tagged version includes the coverage check used here. To follow along, install it once and start a fresh R session.
+
+```r
+# install.packages("remotes")
+remotes::install_github("shanlong-who/DSIR@v0.22.0", upgrade = "never")
+```
+
+## Specify the series
+
+I want one value per country per year. I use the WHO Global Health Observatory series `MCV2` and specify xMart so that the source is explicit. This step needs an internet connection.
+
+```r
+library(DSIR)
+
+countries <- c("LAO", "PHL", "VNM")
+years <- 2022:2024
+x <- gho_data(
+  "MCV2", area = countries, backend = "xmart",
+  year_from = min(years), year_to = max(years),
+  keep_dimensions = TRUE, keep_metadata = TRUE
+)
+dsir_metadata(x)$sources
+```
+
+Look at the indicator definition, unit and population. A table can have nine rows even if it contains a duplicate for one country and a gap for another.
+
+## Check the country-year grid
+
+```r
+coverage <- dsir_check_coverage(x, countries, years)
+print(coverage[, c("iso3", "year", "status")])
+
+expected <- expand.grid(iso3 = countries, year = years)
+key <- function(d) paste(d$iso3, d$year, sep = "/")
+stopifnot(
+  setequal(key(x), key(expected)),
+  !anyDuplicated(key(x)),
+  all(coverage$status %in% "observed"),
+  all(is.finite(x$value_num)),
+  all(x$value_num >= 0 & x$value_num <= 100)
+)
+```
+
+If a check fails, inspect the original response and its warnings. A duplicate may indicate a second population group. A failed request leaves the value unknown. Filling either case with zero would change the trend.
+
+## Read the values
+
+These are the percentages in the 13 December 2026 retrieval. The provider may revise them.
+
+| Country | 2022 | 2023 | 2024 |
+|:--|--:|--:|--:|
+| Lao PDR | 57 | 69 | 66 |
+| Philippines | 64 | 69 | 71 |
+| Viet Nam | 81 | 86 | 95 |
+
+```r
+print(as.data.frame(x)[, c("iso3", "year", "value_num")])
+plot(x, type = "trend", label_last = TRUE,
+     title = "Second dose of measles vaccine (MCV2)",
+     ylab = "Coverage (%)")
+```
+
+The 2023 values coincide. Between 2023 and 2024, coverage fell by three percentage points in Lao PDR and rose by two in the Philippines. The chart shows the change. Explaining why it happened requires more evidence.
+
+For a reproducible report, keep the retrieved object with its metadata, the package version and the date. See the [snapshot guide](https://shanlong-who.github.io/DSIR/articles/data-snapshots.html) and the [DSIR function guide](https://shanlong-who.github.io/DSIR/articles/function-guide.html).
+
+[All notes](index.qmd) · [中文项目介绍](https://shanlong-who.github.io/zh/projects/dsir.html)

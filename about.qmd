@@ -1,28 +1,41 @@
 ---
 title: "Shanlong Ding"
+description: "Global health data analyst and open-source R package maintainer based in Manila."
 about:
   template: trestles
   image: maomi.jpg
+  image-alt: "My two cats resting together"
   image-shape: rounded
   links:
+    - text: Portfolio
+      href: https://shanlong-who.github.io/
     - icon: github
       text: GitHub
       href: https://github.com/shanlong-who
     - icon: linkedin
       text: LinkedIn
       href: https://www.linkedin.com/in/shanlong-ding-158535186/
-    - text: "ORCID"
+    - text: ORCID
       href: https://orcid.org/0000-0001-9048-6670
-    - icon: box-seam
-      text: DSIR on CRAN
-      href: https://cran.r-project.org/package=DSIR
 ---
 
-I work on health information and data science at the WHO Regional Office for the Western Pacific. My focus is turning routine health data into decision-relevant intelligence — through indicator monitoring, reproducible analytical workflows in R, and data visualization.
+## About these notes
 
-I'm the author of [DSIR](https://shanlong-who.github.io/DSIR/), an R package for global-health data work that provides unified access to the WHO Global Health Observatory and UN SDG indicator APIs, along with WHO-style `ggplot2` and `flextable` themes for consistent reporting.
+I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.
 
-I hold a PhD in microbiology and came to data science through public health. This blog is where I share notes on R, WHO and SDG data workflows, and the small tools I build along the way.
+I started this blog to share the parts of an analysis that can be hard to see in a finished figure. In [a short example](coverage.qmd), I check nine country-year observations before plotting measles vaccination coverage.
+
+## Tools I maintain
+
+I maintain three packages on CRAN. [DSIR](https://cran.r-project.org/package=DSIR) retrieves health indicators and helps check their definitions. [exmort](https://cran.r-project.org/package=exmort) compares recorded deaths with statistical baselines. [cataScience](https://cran.r-project.org/package=cataScience) turns a cat café into a bilingual data classroom.
+
+I also work on [statistical graphics](https://shanlong-who.github.io/ggforma/gallery/index.html), [source checks for AI-assisted searches](https://shanlong-who.github.io/projects/global-health-data.html) and [SPAR self-assessment data](https://shanlong-who.github.io/spar-insights/).
+
+## Background
+
+Before moving to Manila, I worked on health security at WHO headquarters in Geneva. I hold a doctorate in medical sciences from Peking University. My doctoral research focused on hepatocellular carcinoma associated with hepatitis B virus infection.
+
+[Selected publications](https://shanlong-who.github.io/about/#publications) · [中文简介](https://shanlong-who.github.io/zh/about/) · [Contact me](mailto:dings@who.int)
 
 ::: {.callout-note appearance="simple"}
 The views expressed on this blog are my own and do not necessarily reflect those of my employer.
