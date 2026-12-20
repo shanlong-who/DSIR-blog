@@ -34,6 +34,8 @@ website:
         href: https://shanlong-who.github.io/about/#publications
       - text: ORCID
         href: https://orcid.org/0000-0001-9048-6670
+      - text: R-bloggers
+        href: https://www.r-bloggers.com/
       - text: RSS
         href: index.xml
 

@@ -1,0 +1,78 @@
+---
+title: "Nine rows, six usable estimates"
+subtitle: "What happens when a missing value becomes a zero?"
+description: "Use DSIR in R to check a country-year table, find two conflicting rows and see how filling a blank can hide a problem."
+date: "2026-12-20"
+author: "Shanlong Ding"
+categories: [R, DSIR, Data quality]
+image: coverage-check.png
+toc: false
+---
+
+A colleague asks for three years of data on three countries. Your file has nine rows. Can you draw three complete lines?
+
+Try the example before looking at the chart. All values are fictional. I use real country codes only as labels. I maintain [DSIR](https://CRAN.R-project.org/package=DSIR), the R package used here.
+
+## Look for the gap
+
+I used R 4.6.2 with DSIR 1.0.0. If needed, run `install.packages("DSIR")` once in a fresh R session. The exercise then works offline.
+
+```{r}
+#| label: check-country-years
+library(DSIR)
+
+# Fictional values. The country codes are labels for this exercise.
+areas <- c("PHL", "LAO", "VNM")
+years <- 2022:2024
+
+example.rows <- data.frame(
+  IndicatorCode = "DEMO",
+  IndicatorName = "Synthetic training indicator",
+  SpatialDim = rep(areas, each = 3),
+  TimeDim = c(2022, 2023, 2024, 2022, 2023, 2024, 2022, 2023, 2023),
+  TimeDimType = "YEAR",
+  Unit = "percent",
+  NumericValue = c(0, 10, 12, 20, NA, 24, 30, 33, 35)
+)
+
+observations <- gho_clean(example.rows, keep_dimensions = TRUE, keep_metadata = TRUE)
+audit <- dsir_check_coverage(observations, area = areas, year = years)
+print(audit[, c("iso3", "year", "n_obs", "value_num", "status")])
+print(table(audit$status))
+```
+
+![Six of the nine country-year cells contain one usable estimate.](coverage-check.png){fig-alt="A synthetic three by three grid. PHL has three observed values, including zero. LAO has a missing value in 2023. VNM has two records in 2023 and none in 2024."}
+
+Four cells tell the story.
+
+- **PHL, 2022** has one recorded value of zero. Keep it.
+- **LAO, 2023** has a row, but the value is missing. Keep the `NA` until the source explains it.
+- **VNM, 2023** has two values, 33 and 35. Look for a second population group or a revision before choosing a value.
+- **VNM, 2024** has no row. This hand-built table has no record of a complete download. DSIR flags the gap for review because it cannot establish whether the source had a value.
+
+A complete, in-scope retrieval can establish `no_observation`. A failed request has its own status, `request_failed`. For a live download, pass the original result to [the coverage check](https://shanlong-who.github.io/DSIR/reference/dsir_check_coverage.html) so it can read the retrieval record.
+
+## Try one bad edit
+
+What happens if someone replaces the blank with a zero? Run this on a copy.
+
+```{r}
+#| label: test-an-invented-zero
+# Deliberate mistake for the exercise. Preserve the input.
+changed.rows <- example.rows
+changed.rows$NumericValue[is.na(changed.rows$NumericValue)] <- 0
+changed.data <- gho_clean(changed.rows, keep_dimensions = TRUE, keep_metadata = TRUE)
+after <- dsir_check_coverage(changed.data, area = areas, year = years)
+
+c(original = sum(audit$status == "observed"), edited = sum(after$status == "observed"))
+```
+
+The count goes from **six to seven**. We have learned nothing new about LAO in 2023. The check sees a number because we supplied one. Once that edit overwrites the original value, the table alone cannot tell us which zero was invented.
+
+For my next chart I would keep the original file, check the requested countries and years, and record any decisions about the three flagged cells before drawing a line.
+
+The [vaccination example](https://shanlong-who.github.io/DSIR-blog/coverage.html) shows the same check on a live series. It uses an earlier DSIR release. This exercise uses synthetic data so the result stays the same even if the source changes.
+
+For a related example, [R-bloggers shows how to replace missing values with `tidyr`](https://www.r-bloggers.com/2019/09/handling-missing-values-in-r-using-tidyr/). Before applying that operation, check what a blank means in your source.
+
+**Try it yourself.** In the first block, change the final entry in `TimeDim` from 2023 to 2024 and rerun the block. Which warning signs disappear, and which one remains?

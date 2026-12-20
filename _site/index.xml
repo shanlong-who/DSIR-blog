@@ -17,7 +17,301 @@
 <width>144</width>
 </image>
 <generator>quarto-1.10.18</generator>
-<lastBuildDate>Sat, 03 Oct 2026 16:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 19 Dec 2026 16:00:00 GMT</lastBuildDate>
+<item>
+  <title>Nine rows, six usable estimates</title>
+  <dc:creator>Shanlong Ding</dc:creator>
+  <link>https://shanlong-who.github.io/DSIR-blog/posts/nine-rows/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>A colleague asks for three years of data on three countries. Your file has nine rows. Can you draw three complete lines?</p>
+<p>Try the example before looking at the chart. All values are fictional. I use real country codes only as labels. I maintain <a href="https://CRAN.R-project.org/package=DSIR">DSIR</a>, the R package used here.</p>
+<section id="look-for-the-gap" class="level2">
+<h2 class="anchored" data-anchor-id="look-for-the-gap">Look for the gap</h2>
+<p>I used R 4.6.2 with DSIR 1.0.0. If needed, run <code>install.packages("DSIR")</code> once in a fresh R session. The exercise then works offline.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(DSIR)</span>
+<span id="cb1-2"></span>
+<span id="cb1-3"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Fictional values. The country codes are labels for this exercise.</span></span>
+<span id="cb1-4">areas <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"PHL"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"LAO"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"VNM"</span>)</span>
+<span id="cb1-5">years <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2022</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2024</span></span>
+<span id="cb1-6"></span>
+<span id="cb1-7">example.rows <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">data.frame</span>(</span>
+<span id="cb1-8">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">IndicatorCode =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"DEMO"</span>,</span>
+<span id="cb1-9">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">IndicatorName =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Synthetic training indicator"</span>,</span>
+<span id="cb1-10">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">SpatialDim =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">rep</span>(areas, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">each =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>),</span>
+<span id="cb1-11">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">TimeDim =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2022</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2023</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2024</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2022</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2023</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2024</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2022</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2023</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2023</span>),</span>
+<span id="cb1-12">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">TimeDimType =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"YEAR"</span>,</span>
+<span id="cb1-13">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">Unit =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"percent"</span>,</span>
+<span id="cb1-14">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">NumericValue =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">20</span>, <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">NA</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">24</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">33</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">35</span>)</span>
+<span id="cb1-15">)</span>
+<span id="cb1-16"></span>
+<span id="cb1-17">observations <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">gho_clean</span>(example.rows, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">keep_dimensions =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">keep_metadata =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>)</span>
+<span id="cb1-18">audit <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">dsir_check_coverage</span>(observations, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">area =</span> areas, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">year =</span> years)</span>
+<span id="cb1-19"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(audit[, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"iso3"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"year"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"n_obs"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"value_num"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"status"</span>)])</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 5
+  iso3   year n_obs value_num status       
+  &lt;chr&gt; &lt;int&gt; &lt;int&gt;     &lt;dbl&gt; &lt;chr&gt;        
+1 PHL    2022     1         0 observed     
+2 PHL    2023     1        10 observed     
+3 PHL    2024     1        12 observed     
+4 LAO    2022     1        20 observed     
+5 LAO    2023     1        NA missing_value
+6 LAO    2024     1        24 observed     
+7 VNM    2022     1        30 observed     
+8 VNM    2023     2        NA needs_review 
+9 VNM    2024     0        NA needs_review </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">table</span>(audit<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>status))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+missing_value  needs_review      observed 
+            1             2             6 </code></pre>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://shanlong-who.github.io/DSIR-blog/posts/nine-rows/coverage-check.png" class="img-fluid figure-img" alt="A synthetic three by three grid. PHL has three observed values, including zero. LAO has a missing value in 2023. VNM has two records in 2023 and none in 2024."></p>
+<figcaption>Six of the nine country-year cells contain one usable estimate.</figcaption>
+</figure>
+</div>
+<p>Four cells tell the story.</p>
+<ul>
+<li><strong>PHL, 2022</strong> has one recorded value of zero. Keep it.</li>
+<li><strong>LAO, 2023</strong> has a row, but the value is missing. Keep the <code>NA</code> until the source explains it.</li>
+<li><strong>VNM, 2023</strong> has two values, 33 and 35. Look for a second population group or a revision before choosing a value.</li>
+<li><strong>VNM, 2024</strong> has no row. This hand-built table has no record of a complete download. DSIR flags the gap for review because it cannot establish whether the source had a value.</li>
+</ul>
+<p>A complete, in-scope retrieval can establish <code>no_observation</code>. A failed request has its own status, <code>request_failed</code>. For a live download, pass the original result to <a href="https://shanlong-who.github.io/DSIR/reference/dsir_check_coverage.html">the coverage check</a> so it can read the retrieval record.</p>
+</section>
+<section id="try-one-bad-edit" class="level2">
+<h2 class="anchored" data-anchor-id="try-one-bad-edit">Try one bad edit</h2>
+<p>What happens if someone replaces the blank with a zero? Run this on a copy.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Deliberate mistake for the exercise. Preserve the input.</span></span>
+<span id="cb5-2">changed.rows <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> example.rows</span>
+<span id="cb5-3">changed.rows<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>NumericValue[<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">is.na</span>(changed.rows<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>NumericValue)] <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span></span>
+<span id="cb5-4">changed.data <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">gho_clean</span>(changed.rows, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">keep_dimensions =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">keep_metadata =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>)</span>
+<span id="cb5-5">after <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">dsir_check_coverage</span>(changed.data, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">area =</span> areas, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">year =</span> years)</span>
+<span id="cb5-6"></span>
+<span id="cb5-7"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">original =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sum</span>(audit<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>status <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"observed"</span>), <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">edited =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sum</span>(after<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>status <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"observed"</span>))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>original   edited 
+       6        7 </code></pre>
+</div>
+</div>
+<p>The count goes from <strong>six to seven</strong>. We have learned nothing new about LAO in 2023. The check sees a number because we supplied one. Once that edit overwrites the original value, the table alone cannot tell us which zero was invented.</p>
+<p>For my next chart I would keep the original file, check the requested countries and years, and record any decisions about the three flagged cells before drawing a line.</p>
+<p>The <a href="https://shanlong-who.github.io/DSIR-blog/coverage.html">vaccination example</a> shows the same check on a live series. It uses an earlier DSIR release. This exercise uses synthetic data so the result stays the same even if the source changes.</p>
+<p>For a related example, <a href="https://www.r-bloggers.com/2019/09/handling-missing-values-in-r-using-tidyr/">R-bloggers shows how to replace missing values with <code>tidyr</code></a>. Before applying that operation, check what a blank means in your source.</p>
+<p><strong>Try it yourself.</strong> In the first block, change the final entry in <code>TimeDim</code> from 2023 to 2024 and rerun the block. Which warning signs disappear, and which one remains?</p>
+
+
+</section>
+
+ ]]></description>
+  <category>R</category>
+  <category>DSIR</category>
+  <category>Data quality</category>
+  <guid>https://shanlong-who.github.io/DSIR-blog/posts/nine-rows/</guid>
+  <pubDate>Sat, 19 Dec 2026 16:00:00 GMT</pubDate>
+  <media:content url="https://shanlong-who.github.io/DSIR-blog/posts/nine-rows/coverage-check.png" medium="image" type="image/png" height="90" width="144"/>
+</item>
 <item>
   <title>DSIR 0.10.0: keep the detail behind health indicators</title>
   <dc:creator>Shanlong Ding</dc:creator>
