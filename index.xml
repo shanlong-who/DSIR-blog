@@ -17,7 +17,601 @@
 <width>144</width>
 </image>
 <generator>quarto-1.10.18</generator>
-<lastBuildDate>Sat, 19 Dec 2026 16:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 20 Dec 2026 13:45:00 GMT</lastBuildDate>
+<item>
+  <title>Why two aligned plots can still be 4 mm off</title>
+  <dc:creator>Shanlong Ding</dc:creator>
+  <link>https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<!-- The published PNGs are produced by the standalone script. Re-run the
+     measurements in a fresh directory when knitting this post. -->
+<p>Follow the orange line at <strong>2 minutes</strong> down from the histogram to the scatter plot. It lands a little to the right of the line below. At <strong>5 minutes</strong>, the error goes the other way.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/before.png" class="img-fluid figure-img" style="width:100.0%" alt="The guides at 2 and 5 minutes are closer together in the histogram than in the scatter plot."></p>
+<figcaption>Before correction. The two orange guides in the top panel are closer together than the guides in the bottom panel.</figcaption>
+</figure>
+</div>
+<p>I gave both plots the same x limits and aligned the left and right edges of their panels. The two-minute marks still ended up <strong>4.1 mm apart</strong> in a 180 mm wide PNG. Moving the whole histogram to the left would help at one end and make the other end worse.</p>
+<p>Here’s how to find the cause with R’s built-in <code>faithful</code> data. I maintain <a href="https://shanlong-who.github.io/ggforma/">ggforma</a>, the package I use to combine the plots and measure their panels.</p>
+<p><a href="https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/faithful-alignment.R">Download the complete R script</a> or run the chunks below in order in an empty folder. The script writes two PNGs and checks the result. I used R 4.6.2, ggplot2 4.0.4, lattice 0.23-1 and <a href="https://github.com/shanlong-who/ggforma/tree/v0.3.0">ggforma 0.3.0</a>.</p>
+<section id="draw-the-same-guides-twice" class="level2">
+<h2 class="anchored" data-anchor-id="draw-the-same-guides-twice">Draw the same guides twice</h2>
+<p>For a fresh R installation, run this once. The GitHub tag pins the version of ggforma used here.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">install.packages</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"ggplot2"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"lattice"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"ragg"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"remotes"</span>))</span>
+<span id="cb1-2">remotes<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">::</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">install_github</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"shanlong-who/ggforma@v0.3.0"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">upgrade =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"never"</span>)</span></code></pre></div></div>
+<p>Each of the 272 rows describes an eruption of Old Faithful. The histogram counts eruptions by duration. The scatter plot shows the waiting time until the next eruption. Both plots use minutes of eruption duration on the horizontal axis.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(ggplot2)</span>
+<span id="cb2-2"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(lattice)</span>
+<span id="cb2-3"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(ggforma)</span>
+<span id="cb2-4"></span>
+<span id="cb2-5">limits <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>)</span>
+<span id="cb2-6">marks <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>)</span>
+<span id="cb2-7">blue <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">palette.colors</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">palette =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Okabe-Ito"</span>)[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>]</span>
+<span id="cb2-8">orange <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">palette.colors</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">palette =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Okabe-Ito"</span>)[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">7</span>]</span>
+<span id="cb2-9"></span>
+<span id="cb2-10">histogram <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ggplot</span>(faithful, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">aes</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">x =</span> eruptions)) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span></span>
+<span id="cb2-11">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">geom_histogram</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">binwidth =</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.2</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">boundary =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">fill =</span> blue,</span>
+<span id="cb2-12">                 <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">colour =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"white"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">linewidth =</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.25</span>) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span></span>
+<span id="cb2-13">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">geom_vline</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">xintercept =</span> marks, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">colour =</span> orange, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">linewidth =</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span>) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span></span>
+<span id="cb2-14">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">coord_cartesian</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">xlim =</span> limits) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span></span>
+<span id="cb2-15">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">labs</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">x =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">NULL</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">y =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Eruptions"</span>) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span></span>
+<span id="cb2-16">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">theme_forma</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">grid =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"y"</span>)</span>
+<span id="cb2-17"></span>
+<span id="cb2-18">scatter <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">xyplot</span>(</span>
+<span id="cb2-19">  waiting <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">~</span> eruptions, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">data =</span> faithful, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">xlim =</span> limits,</span>
+<span id="cb2-20">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">xlab =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Eruption duration (min)"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">ylab =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Wait (min)"</span>,</span>
+<span id="cb2-21">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">panel =</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(x, y, ...) {</span>
+<span id="cb2-22">    <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">panel.xyplot</span>(x, y, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">pch =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">16</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">col =</span> blue, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">alpha =</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.6</span>)</span>
+<span id="cb2-23">    <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">panel.abline</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">v =</span> marks, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">col =</span> orange, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">lwd =</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2.3</span>)</span>
+<span id="cb2-24">  }</span>
+<span id="cb2-25">)</span></code></pre></div></div>
+</div>
+</section>
+<section id="check-the-edges-and-the-scale" class="level2">
+<h2 class="anchored" data-anchor-id="check-the-edges-and-the-scale">Check the edges and the scale</h2>
+<p>With <code>align = "panel"</code>, <code>ggplus()</code> lines up the plotting regions in this column. Each plot still controls its own scale. I ask <code>save_forma()</code> for the layout measured while drawing the PNG, so I can check the exact output size and device I used. Width, height and the extra gap are all in millimetres.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">before <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ggplus</span>(histogram, scatter, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">ncol =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">align =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"panel"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">gap =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb3-2">first <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">save_forma</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"before.png"</span>, before, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">width =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">height =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">150</span>,</span>
+<span id="cb3-3">                    <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">dpi =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">details =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>)</span>
+<span id="cb3-4"></span>
+<span id="cb3-5">x_range <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(plot) {</span>
+<span id="cb3-6">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ggplot_build</span>(plot)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>layout<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>panel_params[[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>x.range</span>
+<span id="cb3-7">}</span>
+<span id="cb3-8">edges <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(report) {</span>
+<span id="cb3-9">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">forma_layout</span>(report)[, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"engine"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"left_mm"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"right_mm"</span>)]</span>
+<span id="cb3-10">}</span>
+<span id="cb3-11"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">edges</span>(first))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   engine  left_mm right_mm
+1 ggplot2 19.22035 169.6833
+2 lattice 19.22035 169.6833</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">x_range</span>(histogram))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.75 6.25</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(scatter<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>x.limits)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1 6</code></pre>
+</div>
+</div>
+<p>Read the first two rows together. Both panels start at about 19.22 mm and end at 169.68 mm. Now compare the last two lines. The histogram displays <strong>0.75 to 6.25</strong>, while the scatter plot displays <strong>1 to 6</strong>. The default expansion on the ggplot2 continuous scale adds 5% of the five-minute range at each end.</p>
+<p>On a linear axis, the fraction of the way across the panel is <code>(x - lower) / (upper - lower)</code>. Two minutes sits 22.7% of the way across the histogram and 20% of the way across the scatter plot. Multiply that difference by the panel width to get the shift on the page.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1">fraction <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(x, limits) (x <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> limits[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(limits)</span>
+<span id="cb9-2">bounds <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">edges</span>(first)</span>
+<span id="cb9-3">span <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> bounds<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>right_mm[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> bounds<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>left_mm[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb9-4">shift.mm <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> span <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fraction</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">x_range</span>(histogram)) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span></span>
+<span id="cb9-5">                    <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fraction</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, scatter<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>x.limits))</span>
+<span id="cb9-6"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">round</span>(shift.mm, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4.1</code></pre>
+</div>
+</div>
+<p>This also explains why checking only the centre can be misleading. Both ranges have the same midpoint, 3.5 minutes. A single guide there would line up perfectly.</p>
+</section>
+<section id="change-one-scale-setting" class="level2">
+<h2 class="anchored" data-anchor-id="change-one-scale-setting">Change one scale setting</h2>
+<p>I keep the original histogram bins and the scatter plot. Setting <code>expand = c(0, 0)</code> removes the extra space at the ends of the histogram’s x-axis.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1">fixed <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> histogram <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">scale_x_continuous</span>(<span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">expand =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>))</span>
+<span id="cb11-2">after <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ggplus</span>(fixed, scatter, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">ncol =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">align =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"panel"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">gap =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb11-3">last <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">save_forma</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"after.png"</span>, after, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">width =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">height =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">150</span>,</span>
+<span id="cb11-4">                   <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">dpi =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">180</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">details =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>)</span>
+<span id="cb11-5"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">edges</span>(last))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   engine  left_mm right_mm
+1 ggplot2 19.22035 169.6833
+2 lattice 19.22035 169.6833</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">x_range</span>(fixed))</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1 6</code></pre>
+</div>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/after.png" class="img-fluid figure-img" style="width:100.0%" alt="Both guides now align across the panels. Most points near two minutes have waits below 65 minutes."></p>
+<figcaption>After correction. The orange guides now line up at both two and five minutes. Shorter eruptions tend to precede shorter waits.</figcaption>
+</figure>
+</div>
+<p>Now you can read straight down from the cluster of short eruptions near two minutes to the shorter waits below. Both pairs of guides line up, even though the two plotting systems choose different tick labels.</p>
+</section>
+<section id="make-the-check-repeatable" class="level2">
+<h2 class="anchored" data-anchor-id="make-the-check-repeatable">Make the check repeatable</h2>
+<p>For these two increasing linear axes, I check the edges to within 0.01 mm and compare the displayed ranges. I also check that the histogram still counts all 272 eruptions.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> (report <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">list</span>(first, last)) {</span>
+<span id="cb15-2">  panel.edges <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">edges</span>(report)</span>
+<span id="cb15-3">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stopifnot</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">nrow</span>(panel.edges) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>L,</span>
+<span id="cb15-4">            <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">abs</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(panel.edges<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>left_mm)) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span>,</span>
+<span id="cb15-5">            <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">abs</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(panel.edges<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>right_mm)) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span>)</span>
+<span id="cb15-6">}</span>
+<span id="cb15-7"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stopifnot</span>(shift.mm <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>,</span>
+<span id="cb15-8">          <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">isTRUE</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">all.equal</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">x_range</span>(fixed), scatter<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>x.limits)),</span>
+<span id="cb15-9">          <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sum</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ggplot_build</span>(fixed)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>data[[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>count) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">nrow</span>(faithful))</span></code></pre></div></div>
+</div>
+<p>The exact measurements can change with fonts and devices. If you resize the figure for a report, run the check at the new size. For a log scale, reversed axis or date axis, also check how each plot transforms the values. Two well-separated reference lines are a useful quick test.</p>
+<p>For more examples, see <a href="https://shanlong-who.github.io/ggforma/articles/composition.html">combining plots with ggforma</a>.</p>
+
+
+</section>
+
+ ]]></description>
+  <category>R</category>
+  <category>ggforma</category>
+  <category>ggplot2</category>
+  <category>lattice</category>
+  <guid>https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/</guid>
+  <pubDate>Sun, 20 Dec 2026 13:45:00 GMT</pubDate>
+  <media:content url="https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/after.png" medium="image" type="image/png" height="120" width="144"/>
+</item>
 <item>
   <title>Nine rows, six usable estimates</title>
   <dc:creator>Shanlong Ding</dc:creator>
