@@ -1,0 +1,148 @@
+---
+title: "Why two aligned plots can still be 4 mm off"
+subtitle: "Checking a shared x-axis across ggplot2 and lattice with ggforma"
+description: "Two orange lines mark the same eruption duration. Why do they miss each other? Reproduce the mismatch in R, measure it in the exported PNG and fix it with one scale setting."
+date: "2026-12-20T21:45:00+08:00"
+author: "Shanlong Ding"
+categories: [R, ggforma, ggplot2, lattice]
+image: after.png
+toc: false
+resources:
+  - faithful-alignment.R
+---
+
+<!-- The published PNGs are produced by the standalone script. Re-run the
+     measurements in a fresh directory when knitting this post. -->
+```{r}
+#| label: render-workspace
+#| include: false
+render.dir <- tempfile("faithful-")
+dir.create(render.dir)
+knitr::opts_knit$set(root.dir = render.dir)
+```
+
+Follow the orange line at **2 minutes** down from the histogram to the scatter plot. It lands a little to the right of the line below. At **5 minutes**, the error goes the other way.
+
+![Before correction. The two orange guides in the top panel are closer together than the guides in the bottom panel.](before.png){width=100% fig-alt="The guides at 2 and 5 minutes are closer together in the histogram than in the scatter plot."}
+
+I gave both plots the same x limits and aligned the left and right edges of their panels. The two-minute marks still ended up **4.1 mm apart** in a 180 mm wide PNG. Moving the whole histogram to the left would help at one end and make the other end worse.
+
+Here's how to find the cause with R's built-in `faithful` data. I maintain [ggforma](https://shanlong-who.github.io/ggforma/), the package I use to combine the plots and measure their panels.
+
+[Download the complete R script](https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/faithful-alignment.R) or run the chunks below in order in an empty folder. The script writes two PNGs and checks the result. I used R 4.6.2, ggplot2 4.0.4, lattice 0.23-1 and [ggforma 0.3.0](https://github.com/shanlong-who/ggforma/tree/v0.3.0).
+
+## Draw the same guides twice
+
+For a fresh R installation, run this once. The GitHub tag pins the version of ggforma used here.
+
+```r
+install.packages(c("ggplot2", "lattice", "ragg", "remotes"))
+remotes::install_github("shanlong-who/ggforma@v0.3.0", upgrade = "never")
+```
+
+Each of the 272 rows describes an eruption of Old Faithful. The histogram counts eruptions by duration. The scatter plot shows the waiting time until the next eruption. Both plots use minutes of eruption duration on the horizontal axis.
+
+```{r}
+#| label: make-plots
+library(ggplot2)
+library(lattice)
+library(ggforma)
+
+limits <- c(1, 6)
+marks <- c(2, 5)
+blue <- palette.colors(palette = "Okabe-Ito")[6]
+orange <- palette.colors(palette = "Okabe-Ito")[7]
+
+histogram <- ggplot(faithful, aes(x = eruptions)) +
+  geom_histogram(binwidth = 0.2, boundary = 1, fill = blue,
+                 colour = "white", linewidth = 0.25) +
+  geom_vline(xintercept = marks, colour = orange, linewidth = 0.8) +
+  coord_cartesian(xlim = limits) +
+  labs(x = NULL, y = "Eruptions") +
+  theme_forma(grid = "y")
+
+scatter <- xyplot(
+  waiting ~ eruptions, data = faithful, xlim = limits,
+  xlab = "Eruption duration (min)", ylab = "Wait (min)",
+  panel = function(x, y, ...) {
+    panel.xyplot(x, y, pch = 16, col = blue, alpha = 0.6)
+    panel.abline(v = marks, col = orange, lwd = 2.3)
+  }
+)
+```
+
+## Check the edges and the scale
+
+With `align = "panel"`, `ggplus()` lines up the plotting regions in this column. Each plot still controls its own scale. I ask `save_forma()` for the layout measured while drawing the PNG, so I can check the exact output size and device I used. Width, height and the extra gap are all in millimetres.
+
+```{r}
+#| label: measure-panels
+before <- ggplus(histogram, scatter, ncol = 1, align = "panel", gap = 2)
+first <- save_forma("before.png", before, width = 180, height = 150,
+                    dpi = 180, details = TRUE)
+
+x_range <- function(plot) {
+  ggplot_build(plot)$layout$panel_params[[1]]$x.range
+}
+edges <- function(report) {
+  forma_layout(report)[, c("engine", "left_mm", "right_mm")]
+}
+print(edges(first))
+print(x_range(histogram))
+print(scatter$x.limits)
+```
+
+Read the first two rows together. Both panels start at about 19.22 mm and end at 169.68 mm. Now compare the last two lines. The histogram displays **0.75 to 6.25**, while the scatter plot displays **1 to 6**. The default expansion on the ggplot2 continuous scale adds 5% of the five-minute range at each end.
+
+On a linear axis, the fraction of the way across the panel is `(x - lower) / (upper - lower)`. Two minutes sits 22.7% of the way across the histogram and 20% of the way across the scatter plot. Multiply that difference by the panel width to get the shift on the page.
+
+```{r}
+#| label: measure-shift
+fraction <- function(x, limits) (x - limits[1]) / diff(limits)
+bounds <- edges(first)
+span <- bounds$right_mm[1] - bounds$left_mm[1]
+shift.mm <- span * (fraction(2, x_range(histogram)) -
+                    fraction(2, scatter$x.limits))
+print(round(shift.mm, 2))
+```
+
+This also explains why checking only the centre can be misleading. Both ranges have the same midpoint, 3.5 minutes. A single guide there would line up perfectly.
+
+## Change one scale setting
+
+I keep the original histogram bins and the scatter plot. Setting `expand = c(0, 0)` removes the extra space at the ends of the histogram's x-axis.
+
+```{r}
+#| label: align-scales
+fixed <- histogram + scale_x_continuous(expand = c(0, 0))
+after <- ggplus(fixed, scatter, ncol = 1, align = "panel", gap = 2)
+last <- save_forma("after.png", after, width = 180, height = 150,
+                   dpi = 180, details = TRUE)
+print(edges(last))
+print(x_range(fixed))
+```
+
+![After correction. The orange guides now line up at both two and five minutes. Shorter eruptions tend to precede shorter waits.](after.png){width=100% fig-alt="Both guides now align across the panels. Most points near two minutes have waits below 65 minutes."}
+
+Now you can read straight down from the cluster of short eruptions near two minutes to the shorter waits below. Both pairs of guides line up, even though the two plotting systems choose different tick labels.
+
+## Make the check repeatable
+
+For these two increasing linear axes, I check the edges to within 0.01 mm and compare the displayed ranges. I also check that the histogram still counts all 272 eruptions.
+
+```{r}
+#| label: test-alignment
+for (report in list(first, last)) {
+  panel.edges <- edges(report)
+  stopifnot(nrow(panel.edges) == 2L,
+            abs(diff(panel.edges$left_mm)) < 0.01,
+            abs(diff(panel.edges$right_mm)) < 0.01)
+}
+stopifnot(shift.mm > 0,
+          isTRUE(all.equal(x_range(fixed), scatter$x.limits)),
+          sum(ggplot_build(fixed)$data[[1]]$count) == nrow(faithful))
+```
+
+The exact measurements can change with fonts and devices. If you resize the figure for a report, run the check at the new size. For a log scale, reversed axis or date axis, also check how each plot transforms the values. Two well-separated reference lines are a useful quick test.
+
+For more examples, see [combining plots with ggforma](https://shanlong-who.github.io/ggforma/articles/composition.html).
