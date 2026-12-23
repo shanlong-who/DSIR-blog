@@ -2,30 +2,34 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://shanlong-who.github.io/DSIR-blog/posts/nine-rows/index.html</loc>
-    <lastmod>2026-12-20T13:42:38.212Z</lastmod>
-  </url>
-  <url>
-    <loc>https://shanlong-who.github.io/DSIR-blog/posts/dsir-intro/index.html</loc>
-    <lastmod>2026-12-20T13:42:38.211Z</lastmod>
-  </url>
-  <url>
-    <loc>https://shanlong-who.github.io/DSIR-blog/index.html</loc>
-    <lastmod>2026-12-20T13:42:38.210Z</lastmod>
-  </url>
-  <url>
-    <loc>https://shanlong-who.github.io/DSIR-blog/about.html</loc>
-    <lastmod>2026-12-20T13:42:38.209Z</lastmod>
-  </url>
-  <url>
-    <loc>https://shanlong-who.github.io/DSIR-blog/coverage.html</loc>
-    <lastmod>2026-12-20T13:42:38.209Z</lastmod>
-  </url>
-  <url>
-    <loc>https://shanlong-who.github.io/DSIR-blog/posts/dsir-0-10-0/index.html</loc>
-    <lastmod>2026-12-20T13:42:38.211Z</lastmod>
+    <lastmod>2026-12-23T12:22:18.092Z</lastmod>
   </url>
   <url>
     <loc>https://shanlong-who.github.io/DSIR-blog/posts/ggforma-panel-alignment/index.html</loc>
-    <lastmod>2026-12-20T13:46:14.819Z</lastmod>
+    <lastmod>2026-12-23T12:22:18.092Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/posts/dsir-0-10-0/index.html</loc>
+    <lastmod>2026-12-23T12:22:18.090Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/coverage.html</loc>
+    <lastmod>2026-12-23T12:22:18.089Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/about.html</loc>
+    <lastmod>2026-12-23T12:22:18.089Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/index.html</loc>
+    <lastmod>2026-12-23T12:22:18.089Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/posts/dsir-intro/index.html</loc>
+    <lastmod>2026-12-23T12:22:18.090Z</lastmod>
+  </url>
+  <url>
+    <loc>https://shanlong-who.github.io/DSIR-blog/posts/mortality-join/index.html</loc>
+    <lastmod>2026-12-23T12:25:20.974Z</lastmod>
   </url>
 </urlset>

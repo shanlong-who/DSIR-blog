@@ -1,0 +1,96 @@
+---
+title: "Why two years of child mortality data produced 48 rows in R"
+subtitle: "Choosing the right population before joining WHO and UN estimates"
+description: "A country and a year can match several populations. Count the possible pairs, check sex and wealth groups and recover the two national comparisons in R."
+date: "2026-12-23T20:25:20+08:00"
+author: "Shanlong Ding"
+categories: [R, DSIR, Data quality, Mortality]
+image: pairs.png
+image-alt: "One national match among 24 possible pairs in each of two years."
+toc: false
+resources:
+  - mortality-join.R
+---
+
+I wanted a small table of under-five mortality rates for the Philippines. One row for 2022, another for 2023, and a column for each source. I downloaded data from the WHO Global Health Observatory and the UN SDG database. Both tables contained country codes and years. A join on those two fields looked reasonable.
+
+**It produced 48 rows.**
+
+One way to spot the problem is to ask how many times each key appears *before* the join. Here is the complete example. I maintain DSIR, the open-source R package used for the downloads. The checks and join use base R.
+
+[Download the complete R script](https://shanlong-who.github.io/DSIR-blog/posts/mortality-join/mortality-join.R) or run the blocks below in order. The example uses public data retrieved on 23 December 2026.
+
+## Ask both services the same question
+
+Install DSIR once with `install.packages("DSIR")`. The example uses R 4.1 or later and DSIR 1.0.0 from [CRAN](https://cran.r-project.org/package=DSIR). It makes two live data queries. Record your package version because data and software can both change.
+
+```r
+library(DSIR)
+packageVersion("DSIR")
+who <- gho_data("MDG_0000000007", area = "PHL", backend = "legacy",
+                year_from = 2022, year_to = 2023,
+                keep_dimensions = TRUE, keep_metadata = TRUE)
+un <- sdg_data("3.2.1", area = "PHL", series = "SH_DYN_MORT",
+               year_from = 2022, year_to = 2023,
+               keep_dimensions = TRUE, keep_metadata = TRUE)
+stopifnot(isTRUE(dsir_metadata(who)$result$complete),
+          isTRUE(dsir_metadata(un)$result$complete))
+```
+
+The [GHO service](https://www.who.int/data/gho/info/gho-odata-api) uses the indicator code `MDG_0000000007`. I specified the legacy provider so that the dimension codes below have a clear origin. In the [UN database](https://unstats.un.org/sdgs/dataportal), indicator 3.2.1 identifies the question and `SH_DYN_MORT` selects the rate series. Compare the indicator labels and the [SDG metadata](https://unstats.un.org/sdgs/metadata/). Both rates here refer to deaths before age five per 1,000 live births.
+
+A complete response can still contain several different populations. If a request fails or a required field is absent, check the warnings and source metadata before proceeding. An empty table cannot establish a zero rate.
+
+## Predict the size of the join
+
+```r
+table(who$year)
+table(un$year)
+with(who, table(dim1, dim3))
+unique(un[, c("dim_age", "dim_sex", "attr_units", "data_source")])
+naive <- merge(as.data.frame(who), as.data.frame(un), by = c("iso3", "year"))
+nrow(naive)
+```
+
+On 23 December 2026 I found eight WHO rows and three UN rows per year. Each WHO row matched all three UN rows for the same year. That makes 8 × 3 × 2 = 48 combinations.
+
+![Each year gives 24 possible pairs. The outlined cell matches the national total for both sexes in the two sources.](pairs.png){fig-alt="Eight WHO rows by three UN rows for each year. Only the national both-sex row and both-sex column intersect at the desired pair."}
+
+The useful clue was the cross-tabulation. WHO had national estimates for males, females and both sexes. The both-sex rows also included five wealth quintiles. Selecting both sexes alone would still leave six WHO estimates for each year. Keeping the first one would make the result depend on row order.
+
+## Make the intended population explicit
+
+For this comparison I want both sexes, the under-five age group and the national total across wealth groups. On the UN side I keep the global reporting series and check the unit. The code stops if a national estimate is missing or duplicated.
+
+```r
+keys <- c("iso3", "year", "value_num")
+w <- subset(as.data.frame(who), dim1 == "SEX_BTSX" &
+            dim2 == "AGEGROUP_YEARSUNDER5" & dim3 == "WEALTHQUINTILE_TOTL")
+u <- subset(as.data.frame(un), dim_sex == "BOTHSEX" & dim_age == "<5Y" &
+            dim_reporting_type == "G" & attr_units == "PER_1000_LIVE_BIRTHS")
+
+# Require one finite national estimate per requested year in each table.
+for (x in list(w, u)) {
+  stopifnot(nrow(x) == 2L, all(x$iso3 == "PHL"), setequal(x$year, 2022:2023),
+            all(is.finite(x$value_num)))
+}
+paired <- merge(w[keys], u[keys], by = c("iso3", "year"),
+                suffixes = c(".who", ".un"))
+paired
+```
+
+The result has two rows, one per year, and a separate rate column for each provider. Keep the full precision for comparison. In this extract the rates agreed to two decimal places.
+
+The UN field `data_source` identified the UN Inter-agency Group for Child Mortality Estimation (UN IGME). The two services may distribute estimates from the same underlying work. Agreement here tells me I matched compatible records in this extract. It cannot independently validate the mortality estimates or establish that every historical edition agrees.
+
+## Keep enough information to repeat the comparison
+
+```r
+dsir_citation(who)
+dsir_citation(un)
+citation("DSIR")
+```
+
+Save the original extracts where permitted. Record the provider, edition if known, retrieval date and the selection rules. If next year's download differs, check whether a source revised an earlier estimate, changed a population code or rounded a value differently. Keep missing years visible. For a larger project, construct the expected country-year grid and check each source against it before joining.
+
+The [indicator guide](https://shanlong-who.github.io/DSIR/articles/DSIR.html) covers provider codes and filters. The [snapshot example](https://shanlong-who.github.io/DSIR/articles/data-snapshots.html) shows how to compare two versions of a single source.
