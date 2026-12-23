@@ -21,6 +21,146 @@
     "text": "Try one bad edit\nWhat happens if someone replaces the blank with a zero? Run this on a copy.\n\n# Deliberate mistake for the exercise. Preserve the input.\nchanged.rows &lt;- example.rows\nchanged.rows$NumericValue[is.na(changed.rows$NumericValue)] &lt;- 0\nchanged.data &lt;- gho_clean(changed.rows, keep_dimensions = TRUE, keep_metadata = TRUE)\nafter &lt;- dsir_check_coverage(changed.data, area = areas, year = years)\n\nc(original = sum(audit$status == \"observed\"), edited = sum(after$status == \"observed\"))\n\noriginal   edited \n       6        7 \n\n\nThe count goes from six to seven. We have learned nothing new about LAO in 2023. The check sees a number because we supplied one. Once that edit overwrites the original value, the table alone cannot tell us which zero was invented.\nFor my next chart I would keep the original file, check the requested countries and years, and record any decisions about the three flagged cells before drawing a line.\nThe vaccination example shows the same check on a live series. It uses an earlier DSIR release. This exercise uses synthetic data so the result stays the same even if the source changes.\nFor a related example, R-bloggers shows how to replace missing values with tidyr. Before applying that operation, check what a blank means in your source.\nTry it yourself. In the first block, change the final entry in TimeDim from 2023 to 2024 and rerun the block. Which warning signs disappear, and which one remains?"
   },
   {
+    "objectID": "posts/ggforma-panel-alignment/index.html",
+    "href": "posts/ggforma-panel-alignment/index.html",
+    "title": "Why two aligned plots can still be 4 mm off",
+    "section": "",
+    "text": "Follow the orange line at 2 minutes down from the histogram to the scatter plot. It lands a little to the right of the line below. At 5 minutes, the error goes the other way.\nI gave both plots the same x limits and aligned the left and right edges of their panels. The two-minute marks still ended up 4.1 mm apart in a 180 mm wide PNG. Moving the whole histogram to the left would help at one end and make the other end worse.\nHere’s how to find the cause with R’s built-in faithful data. I maintain ggforma, the package I use to combine the plots and measure their panels.\nDownload the complete R script or run the chunks below in order in an empty folder. The script writes two PNGs and checks the result. I used R 4.6.2, ggplot2 4.0.4, lattice 0.23-1 and ggforma 0.3.0."
+  },
+  {
+    "objectID": "posts/ggforma-panel-alignment/index.html#draw-the-same-guides-twice",
+    "href": "posts/ggforma-panel-alignment/index.html#draw-the-same-guides-twice",
+    "title": "Why two aligned plots can still be 4 mm off",
+    "section": "Draw the same guides twice",
+    "text": "Draw the same guides twice\nFor a fresh R installation, run this once. The GitHub tag pins the version of ggforma used here.\ninstall.packages(c(\"ggplot2\", \"lattice\", \"ragg\", \"remotes\"))\nremotes::install_github(\"shanlong-who/ggforma@v0.3.0\", upgrade = \"never\")\nEach of the 272 rows describes an eruption of Old Faithful. The histogram counts eruptions by duration. The scatter plot shows the waiting time until the next eruption. Both plots use minutes of eruption duration on the horizontal axis.\n\nlibrary(ggplot2)\nlibrary(lattice)\nlibrary(ggforma)\n\nlimits &lt;- c(1, 6)\nmarks &lt;- c(2, 5)\nblue &lt;- palette.colors(palette = \"Okabe-Ito\")[6]\norange &lt;- palette.colors(palette = \"Okabe-Ito\")[7]\n\nhistogram &lt;- ggplot(faithful, aes(x = eruptions)) +\n  geom_histogram(binwidth = 0.2, boundary = 1, fill = blue,\n                 colour = \"white\", linewidth = 0.25) +\n  geom_vline(xintercept = marks, colour = orange, linewidth = 0.8) +\n  coord_cartesian(xlim = limits) +\n  labs(x = NULL, y = \"Eruptions\") +\n  theme_forma(grid = \"y\")\n\nscatter &lt;- xyplot(\n  waiting ~ eruptions, data = faithful, xlim = limits,\n  xlab = \"Eruption duration (min)\", ylab = \"Wait (min)\",\n  panel = function(x, y, ...) {\n    panel.xyplot(x, y, pch = 16, col = blue, alpha = 0.6)\n    panel.abline(v = marks, col = orange, lwd = 2.3)\n  }\n)"
+  },
+  {
+    "objectID": "posts/ggforma-panel-alignment/index.html#check-the-edges-and-the-scale",
+    "href": "posts/ggforma-panel-alignment/index.html#check-the-edges-and-the-scale",
+    "title": "Why two aligned plots can still be 4 mm off",
+    "section": "Check the edges and the scale",
+    "text": "Check the edges and the scale\nWith align = \"panel\", ggplus() lines up the plotting regions in this column. Each plot still controls its own scale. I ask save_forma() for the layout measured while drawing the PNG, so I can check the exact output size and device I used. Width, height and the extra gap are all in millimetres.\n\nbefore &lt;- ggplus(histogram, scatter, ncol = 1, align = \"panel\", gap = 2)\nfirst &lt;- save_forma(\"before.png\", before, width = 180, height = 150,\n                    dpi = 180, details = TRUE)\n\nx_range &lt;- function(plot) {\n  ggplot_build(plot)$layout$panel_params[[1]]$x.range\n}\nedges &lt;- function(report) {\n  forma_layout(report)[, c(\"engine\", \"left_mm\", \"right_mm\")]\n}\nprint(edges(first))\n\n   engine  left_mm right_mm\n1 ggplot2 19.22035 169.6833\n2 lattice 19.22035 169.6833\n\nprint(x_range(histogram))\n\n[1] 0.75 6.25\n\nprint(scatter$x.limits)\n\n[1] 1 6\n\n\nRead the first two rows together. Both panels start at about 19.22 mm and end at 169.68 mm. Now compare the last two lines. The histogram displays 0.75 to 6.25, while the scatter plot displays 1 to 6. The default expansion on the ggplot2 continuous scale adds 5% of the five-minute range at each end.\nOn a linear axis, the fraction of the way across the panel is (x - lower) / (upper - lower). Two minutes sits 22.7% of the way across the histogram and 20% of the way across the scatter plot. Multiply that difference by the panel width to get the shift on the page.\n\nfraction &lt;- function(x, limits) (x - limits[1]) / diff(limits)\nbounds &lt;- edges(first)\nspan &lt;- bounds$right_mm[1] - bounds$left_mm[1]\nshift.mm &lt;- span * (fraction(2, x_range(histogram)) -\n                    fraction(2, scatter$x.limits))\nprint(round(shift.mm, 2))\n\n[1] 4.1\n\n\nThis also explains why checking only the centre can be misleading. Both ranges have the same midpoint, 3.5 minutes. A single guide there would line up perfectly."
+  },
+  {
+    "objectID": "posts/ggforma-panel-alignment/index.html#change-one-scale-setting",
+    "href": "posts/ggforma-panel-alignment/index.html#change-one-scale-setting",
+    "title": "Why two aligned plots can still be 4 mm off",
+    "section": "Change one scale setting",
+    "text": "Change one scale setting\nI keep the original histogram bins and the scatter plot. Setting expand = c(0, 0) removes the extra space at the ends of the histogram’s x-axis.\n\nfixed &lt;- histogram + scale_x_continuous(expand = c(0, 0))\nafter &lt;- ggplus(fixed, scatter, ncol = 1, align = \"panel\", gap = 2)\nlast &lt;- save_forma(\"after.png\", after, width = 180, height = 150,\n                   dpi = 180, details = TRUE)\nprint(edges(last))\n\n   engine  left_mm right_mm\n1 ggplot2 19.22035 169.6833\n2 lattice 19.22035 169.6833\n\nprint(x_range(fixed))\n\n[1] 1 6\n\n\n\n\n\nAfter correction. The orange guides now line up at both two and five minutes. Shorter eruptions tend to precede shorter waits.\n\n\nNow you can read straight down from the cluster of short eruptions near two minutes to the shorter waits below. Both pairs of guides line up, even though the two plotting systems choose different tick labels."
+  },
+  {
+    "objectID": "posts/ggforma-panel-alignment/index.html#make-the-check-repeatable",
+    "href": "posts/ggforma-panel-alignment/index.html#make-the-check-repeatable",
+    "title": "Why two aligned plots can still be 4 mm off",
+    "section": "Make the check repeatable",
+    "text": "Make the check repeatable\nFor these two increasing linear axes, I check the edges to within 0.01 mm and compare the displayed ranges. I also check that the histogram still counts all 272 eruptions.\n\nfor (report in list(first, last)) {\n  panel.edges &lt;- edges(report)\n  stopifnot(nrow(panel.edges) == 2L,\n            abs(diff(panel.edges$left_mm)) &lt; 0.01,\n            abs(diff(panel.edges$right_mm)) &lt; 0.01)\n}\nstopifnot(shift.mm &gt; 0,\n          isTRUE(all.equal(x_range(fixed), scatter$x.limits)),\n          sum(ggplot_build(fixed)$data[[1]]$count) == nrow(faithful))\n\nThe exact measurements can change with fonts and devices. If you resize the figure for a report, run the check at the new size. For a log scale, reversed axis or date axis, also check how each plot transforms the values. Two well-separated reference lines are a useful quick test.\nFor more examples, see combining plots with ggforma."
+  },
+  {
+    "objectID": "posts/dsir-0-10-0/index.html",
+    "href": "posts/dsir-0-10-0/index.html",
+    "title": "DSIR 0.10.0: keep the detail behind health indicators",
+    "section": "",
+    "text": "The first DSIR post introduced a shared format for WHO GHO and UN SDG data. DSIR 0.10.0 adds ways to inspect and keep the detail behind each observation: population breakdowns, units, sources, and notes. Both cleaners still return the same 15 columns by default.\nThese examples require DSIR 0.10.0 or later and dplyr. See the public repository for installation instructions. The first two examples call the live UN SDG API; the displayed results were retrieved on 4 October 2026.\nsuppressPackageStartupMessages(library(DSIR))\nsuppressPackageStartupMessages(library(dplyr))\n\nstopifnot(packageVersion(\"DSIR\") &gt;= \"0.10.0\")"
+  },
+  {
+    "objectID": "posts/dsir-0-10-0/index.html#look-up-official-dimension-codes",
+    "href": "posts/dsir-0-10-0/index.html#look-up-official-dimension-codes",
+    "title": "DSIR 0.10.0: keep the detail behind health indicators",
+    "section": "1. Look up official dimension codes",
+    "text": "1. Look up official dimension codes\nsdg_dimensions() reads series-specific code lists without downloading observations. include_attributes = TRUE also includes attributes such as units and data nature. Here we inspect age and sex codes for the SDG 3.8.2 series used below.\n\ncodebook &lt;- suppressMessages(sdg_dimensions(\n  \"3.8.2\", series = \"SH_OOP_XPD_EARNNET40\",\n  include_attributes = TRUE\n))\nstopifnot(nrow(codebook) &gt; 0L)\n\ncodebook %&gt;%\n  filter(kind == \"dimension\", dimension %in% c(\"Age\", \"Sex\")) %&gt;%\n  select(dimension, code, label, sdmx) %&gt;%\n  head(8L)\n\n# A tibble: 6 × 4\n  dimension code    label                              sdmx  \n  &lt;chr&gt;     &lt;chr&gt;   &lt;chr&gt;                              &lt;chr&gt; \n1 Age       0-59    under 59 years old                 Y0T59 \n2 Age       60+     60 years old and over              Y_GE60\n3 Age       ALLAGE  All age ranges or no breaks by age _T    \n4 Sex       BOTHSEX Both sexes                         _T    \n5 Sex       FEMALE  Female                             F     \n6 Sex       MALE    Male                               M     \n\n\nUse code in filters: the alternative sdmx representation can differ. A category in the codebook does not guarantee observations for every country."
+  },
+  {
+    "objectID": "posts/dsir-0-10-0/index.html#select-a-stratum-and-retain-its-context",
+    "href": "posts/dsir-0-10-0/index.html#select-a-stratum-and-retain-its-context",
+    "title": "DSIR 0.10.0: keep the detail behind health indicators",
+    "section": "2. Select a stratum and retain its context",
+    "text": "2. Select a stratum and retain its context\nThis follows the documented national-total example for the Philippines. Dimension names and codes are exact and case-sensitive.\n\nnational.raw &lt;- suppressMessages(sdg_data(\n  \"3.8.2\", area = \"PHL\",\n  series = \"SH_OOP_XPD_EARNNET40\",\n  dimensions = list(\n    Age = \"ALLAGE\", Location = \"ALLAREA\", Sex = \"BOTHSEX\",\n    Quantile = \"_T\", Type_of_household = \"_T\"\n  )\n))\nstopifnot(nrow(national.raw) &gt; 0L)\n\nnational &lt;- sdg_clean(\n  national.raw, keep_dimensions = TRUE, keep_metadata = TRUE\n)\n\nnational %&gt;%\n  select(iso3, year, value_num, dim_sex, attr_units, attr_nature) %&gt;%\n  tail(5L)\n\n# A tibble: 5 × 6\n  iso3   year value_num dim_sex attr_units attr_nature\n  &lt;chr&gt; &lt;int&gt;     &lt;dbl&gt; &lt;chr&gt;   &lt;chr&gt;      &lt;chr&gt;      \n1 PHL    2012      36.8 BOTHSEX PERCENT    G          \n2 PHL    2015      35.2 BOTHSEX PERCENT    G          \n3 PHL    2018      31.6 BOTHSEX PERCENT    C          \n4 PHL    2021      33.8 BOTHSEX PERCENT    C          \n5 PHL    2023      31.0 BOTHSEX PERCENT    C          \n\n\nkeep_dimensions = TRUE appends named SDG columns such as dim_age and dim_sex; dim1 through dim3 remain GHO-only positions. keep_metadata = TRUE retains observation attributes, source and time context, and all footnotes and linked codes. Notes and linked codes are list-columns. See sdg_clean().\nThe filters run locally after all pages are downloaded. They do not reduce the number of pages fetched. DSIR checks declared page numbers, page counts, and total row counts before filtering. An inconsistent or incomplete download warns and returns no rows; counts omitted by the API cannot be verified. A requested dimension absent from the response also warns and returns no rows. sdg_coverage() accepts the same filters and now retains download warnings."
+  },
+  {
+    "objectID": "posts/dsir-0-10-0/index.html#save-the-result-for-reuse",
+    "href": "posts/dsir-0-10-0/index.html#save-the-result-for-reuse",
+    "title": "DSIR 0.10.0: keep the detail behind health indicators",
+    "section": "3. Save the result for reuse",
+    "text": "3. Save the result for reuse\nsnapshot(), added in 0.9.0, saves an expression’s result as an RDS file. RDS preserves the list-columns above. The second call proves that an existing snapshot is read without evaluating the expression again.\n\nsnapshot.path &lt;- file.path(tempdir(), \"sdg-3-8-2-phl-national.rds\")\nsaved &lt;- suppressMessages(snapshot(national, file = snapshot.path))\nreused &lt;- suppressMessages(snapshot(\n  stop(\"This expression should not run.\"), file = snapshot.path\n))\nidentical(saved, reused)\n\n[1] TRUE\n\n\nFor reuse across R sessions, choose a fixed path in your project instead of tempdir(). refresh = TRUE re-evaluates the expression; put an API pull inside that expression when a refresh should download data again. An empty refresh is never written over a good snapshot; the older result is returned with a warning."
+  },
+  {
+    "objectID": "posts/dsir-0-10-0/index.html#other-changes-worth-knowing",
+    "href": "posts/dsir-0-10-0/index.html#other-changes-worth-knowing",
+    "title": "DSIR 0.10.0: keep the detail behind health indicators",
+    "section": "Other changes worth knowing",
+    "text": "Other changes worth knowing\nFor GHO, gho_clean() can now retain each row’s dimension types (dim1_type through dim3_type), identifiers, source codes, time context, update timestamps, and comments. Types are copied from source fields rather than inferred from codes. bind_indicators() now preserves extra columns and fills missing fields when inputs have different dimensions.\nVersion 0.9.0 also added age_standardize() for direct age standardization with optional Fay-Feuer gamma confidence intervals, and life_table() for period life tables from age-specific mortality rates. The release notes describe the full changes."
+  },
+  {
+    "objectID": "coverage.html",
+    "href": "coverage.html",
+    "title": "Check the data before drawing a trend",
+    "section": "",
+    "text": "In 2023, Lao PDR and the Philippines had the same reported coverage for the second dose of measles vaccine, 69%. The two lines meet in the chart. How do we know there is an observation for each country at that point?"
+  },
+  {
+    "objectID": "coverage.html#set-up-the-example",
+    "href": "coverage.html#set-up-the-example",
+    "title": "Check the data before drawing a trend",
+    "section": "Set up the example",
+    "text": "Set up the example\nI used DSIR v0.22.0 and R 4.6.2. The tagged version includes the coverage check used here. To follow along, install it once and start a fresh R session.\n# install.packages(\"remotes\")\nremotes::install_github(\"shanlong-who/DSIR@v0.22.0\", upgrade = \"never\")"
+  },
+  {
+    "objectID": "coverage.html#specify-the-series",
+    "href": "coverage.html#specify-the-series",
+    "title": "Check the data before drawing a trend",
+    "section": "Specify the series",
+    "text": "Specify the series\nI want one value per country per year. I use the WHO Global Health Observatory series MCV2 and specify xMart so that the source is explicit. This step needs an internet connection.\nlibrary(DSIR)\n\ncountries &lt;- c(\"LAO\", \"PHL\", \"VNM\")\nyears &lt;- 2022:2024\nx &lt;- gho_data(\n  \"MCV2\", area = countries, backend = \"xmart\",\n  year_from = min(years), year_to = max(years),\n  keep_dimensions = TRUE, keep_metadata = TRUE\n)\ndsir_metadata(x)$sources\nLook at the indicator definition, unit and population. A table can have nine rows even if it contains a duplicate for one country and a gap for another."
+  },
+  {
+    "objectID": "coverage.html#check-the-country-year-grid",
+    "href": "coverage.html#check-the-country-year-grid",
+    "title": "Check the data before drawing a trend",
+    "section": "Check the country-year grid",
+    "text": "Check the country-year grid\ncoverage &lt;- dsir_check_coverage(x, countries, years)\nprint(coverage[, c(\"iso3\", \"year\", \"status\")])\n\nexpected &lt;- expand.grid(iso3 = countries, year = years)\nkey &lt;- function(d) paste(d$iso3, d$year, sep = \"/\")\nstopifnot(\n  setequal(key(x), key(expected)),\n  !anyDuplicated(key(x)),\n  all(coverage$status %in% \"observed\"),\n  all(is.finite(x$value_num)),\n  all(x$value_num &gt;= 0 & x$value_num &lt;= 100)\n)\nIf a check fails, inspect the original response and its warnings. A duplicate may indicate a second population group. A failed request leaves the value unknown. Filling either case with zero would change the trend."
+  },
+  {
+    "objectID": "coverage.html#read-the-values",
+    "href": "coverage.html#read-the-values",
+    "title": "Check the data before drawing a trend",
+    "section": "Read the values",
+    "text": "Read the values\nThese are the percentages in the 13 December 2026 retrieval. The provider may revise them.\n\n\n\nCountry\n2022\n2023\n2024\n\n\n\n\nLao PDR\n57\n69\n66\n\n\nPhilippines\n64\n69\n71\n\n\nViet Nam\n81\n86\n95\n\n\n\nprint(as.data.frame(x)[, c(\"iso3\", \"year\", \"value_num\")])\nplot(x, type = \"trend\", label_last = TRUE,\n     title = \"Second dose of measles vaccine (MCV2)\",\n     ylab = \"Coverage (%)\")\nThe 2023 values coincide. Between 2023 and 2024, coverage fell by three percentage points in Lao PDR and rose by two in the Philippines. The chart shows the change. Explaining why it happened requires more evidence.\nFor a reproducible report, keep the retrieved object with its metadata, the package version and the date. See the snapshot guide and the DSIR function guide.\nAll notes · 中文项目介绍"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "Shanlong Ding",
+    "section": "",
+    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+  },
+  {
+    "objectID": "about.html#about-these-notes",
+    "href": "about.html#about-these-notes",
+    "title": "Shanlong Ding",
+    "section": "",
+    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+  },
+  {
+    "objectID": "about.html#tools-i-maintain",
+    "href": "about.html#tools-i-maintain",
+    "title": "Shanlong Ding",
+    "section": "Tools I maintain",
+    "text": "Tools I maintain\nI maintain three packages on CRAN. DSIR retrieves health indicators and helps check their definitions. exmort compares recorded deaths with statistical baselines. cataScience turns a cat café into a bilingual data classroom.\nI also work on statistical graphics, source checks for AI-assisted searches and SPAR self-assessment data."
+  },
+  {
+    "objectID": "about.html#background",
+    "href": "about.html#background",
+    "title": "Shanlong Ding",
+    "section": "Background",
+    "text": "Background\nBefore moving to Manila, I worked on health security at WHO headquarters in Geneva. I hold a doctorate in medical sciences from Peking University. My doctoral research focused on hepatocellular carcinoma associated with hepatitis B virus infection.\nSelected publications · 中文简介 · Contact me\n\n\n\n\n\n\nThe views expressed on this blog are my own and do not necessarily reflect those of my employer."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Health data in R",
+    "section": "",
+    "text": "Shanlong Ding · Field notes\n    Health data in R\n    I write about the checks behind a chart. Which years are missing? Who is in the denominator? How much does a mortality estimate depend on the baseline?\n    Read the notes ↓Explore my tools ↗\n  \n  \n    Worked example · DSIR\n    \n    Check the data before drawing a trend →\n  \n\nTechnical notesSubscribe via RSS ↗\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWhy two years of child mortality data produced 48 rows in R\n\n\nChoosing the right population before joining WHO and UN estimates\n\n\n\nR\n\nDSIR\n\nData quality\n\nMortality\n\n\n\nA country and a year can match several populations. Count the possible pairs, check sex and wealth groups and recover the two national comparisons in R.\n\n\n\n\n\nDec 23, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nWhy two aligned plots can still be 4 mm off\n\n\nChecking a shared x-axis across ggplot2 and lattice with ggforma\n\n\n\nR\n\nggforma\n\nggplot2\n\nlattice\n\n\n\nTwo orange lines mark the same eruption duration. Why do they miss each other? Reproduce the mismatch in R, measure it in the exported PNG and fix it with one scale setting.\n\n\n\n\n\nDec 20, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nNine rows, six usable estimates\n\n\nWhat happens when a missing value becomes a zero?\n\n\n\nR\n\nDSIR\n\nData quality\n\n\n\nUse DSIR in R to check a country-year table, find two conflicting rows and see how filling a blank can hide a problem.\n\n\n\n\n\nDec 20, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nDSIR 0.10.0: keep the detail behind health indicators\n\n\n\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nreproducibility\n\n\n\nDiscover official SDG dimension codes, select population strata, and retain source metadata, with three runnable examples using DSIR 0.10.0.\n\n\n\n\n\nOct 4, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nOne tidy workflow for WHO GHO and UN SDG data in R: introducing DSIR\n\n\n\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nggplot2\n\n\n\nDSIR bundles WHO Member State metadata, lightweight clients for the GHO and UN SDG indicator APIs, and reusable WHO-style ggplot2 and flextable themes — so global-health data work in R takes less glue code and produces consistent charts and tables.\n\n\n\n\n\nJun 2, 2026\n\n\nShanlong Ding\n\n\n\n\n\nNo matching items"
+  },
+  {
     "objectID": "posts/dsir-intro/index.html",
     "href": "posts/dsir-intro/index.html",
     "title": "One tidy workflow for WHO GHO and UN SDG data in R: introducing DSIR",
@@ -63,143 +203,38 @@
     "text": "Try it\nDSIR is on CRAN and the source is on GitHub:\ninstall.packages(\"DSIR\")\n\nDocumentation and a fuller walkthrough: https://shanlong-who.github.io/DSIR/\nSource, issues, and feature requests: https://github.com/shanlong-who/DSIR/\n\nIt’s early days and the package is small by design — it does the unglamorous data-plumbing so the analysis can start sooner. If you work with WHO or SDG data in R and find it useful, I’d love to hear what’s missing; issues and suggestions are very welcome. And if it saves you some glue code, a GitHub star helps other people working on global health find it too."
   },
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Health data in R",
+    "objectID": "posts/mortality-join/index.html",
+    "href": "posts/mortality-join/index.html",
+    "title": "Why two years of child mortality data produced 48 rows in R",
     "section": "",
-    "text": "Shanlong Ding · Field notes\n    Health data in R\n    I write about the checks behind a chart. Which years are missing? Who is in the denominator? How much does a mortality estimate depend on the baseline?\n    Read the notes ↓Explore my tools ↗\n  \n  \n    Worked example · DSIR\n    \n    Check the data before drawing a trend →\n  \n\nTechnical notesSubscribe via RSS ↗\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nWhy two aligned plots can still be 4 mm off\n\n\nChecking a shared x-axis across ggplot2 and lattice with ggforma\n\n\n\nR\n\nggforma\n\nggplot2\n\nlattice\n\n\n\nTwo orange lines mark the same eruption duration. Why do they miss each other? Reproduce the mismatch in R, measure it in the exported PNG and fix it with one scale setting.\n\n\n\n\n\nDec 20, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nNine rows, six usable estimates\n\n\nWhat happens when a missing value becomes a zero?\n\n\n\nR\n\nDSIR\n\nData quality\n\n\n\nUse DSIR in R to check a country-year table, find two conflicting rows and see how filling a blank can hide a problem.\n\n\n\n\n\nDec 20, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nDSIR 0.10.0: keep the detail behind health indicators\n\n\n\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nreproducibility\n\n\n\nDiscover official SDG dimension codes, select population strata, and retain source metadata, with three runnable examples using DSIR 0.10.0.\n\n\n\n\n\nOct 4, 2026\n\n\nShanlong Ding\n\n\n\n\n\n\n\n\n\n\n\n\nOne tidy workflow for WHO GHO and UN SDG data in R: introducing DSIR\n\n\n\n\n\n\nR\n\nglobal health\n\nWHO\n\nSDG\n\nggplot2\n\n\n\nDSIR bundles WHO Member State metadata, lightweight clients for the GHO and UN SDG indicator APIs, and reusable WHO-style ggplot2 and flextable themes — so global-health data work in R takes less glue code and produces consistent charts and tables.\n\n\n\n\n\nJun 2, 2026\n\n\nShanlong Ding\n\n\n\n\n\nNo matching items"
+    "text": "I wanted a small table of under-five mortality rates for the Philippines. One row for 2022, another for 2023, and a column for each source. I downloaded data from the WHO Global Health Observatory and the UN SDG database. Both tables contained country codes and years. A join on those two fields looked reasonable.\nIt produced 48 rows.\nOne way to spot the problem is to ask how many times each key appears before the join. Here is the complete example. I maintain DSIR, the open-source R package used for the downloads. The checks and join use base R.\nDownload the complete R script or run the blocks below in order. The example uses public data retrieved on 23 December 2026."
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "Shanlong Ding",
-    "section": "",
-    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+    "objectID": "posts/mortality-join/index.html#ask-both-services-the-same-question",
+    "href": "posts/mortality-join/index.html#ask-both-services-the-same-question",
+    "title": "Why two years of child mortality data produced 48 rows in R",
+    "section": "Ask both services the same question",
+    "text": "Ask both services the same question\nInstall DSIR once with install.packages(\"DSIR\"). The example uses R 4.1 or later and DSIR 1.0.0 from CRAN. It makes two live data queries. Record your package version because data and software can both change.\nlibrary(DSIR)\npackageVersion(\"DSIR\")\nwho &lt;- gho_data(\"MDG_0000000007\", area = \"PHL\", backend = \"legacy\",\n                year_from = 2022, year_to = 2023,\n                keep_dimensions = TRUE, keep_metadata = TRUE)\nun &lt;- sdg_data(\"3.2.1\", area = \"PHL\", series = \"SH_DYN_MORT\",\n               year_from = 2022, year_to = 2023,\n               keep_dimensions = TRUE, keep_metadata = TRUE)\nstopifnot(isTRUE(dsir_metadata(who)$result$complete),\n          isTRUE(dsir_metadata(un)$result$complete))\nThe GHO service uses the indicator code MDG_0000000007. I specified the legacy provider so that the dimension codes below have a clear origin. In the UN database, indicator 3.2.1 identifies the question and SH_DYN_MORT selects the rate series. Compare the indicator labels and the SDG metadata. Both rates here refer to deaths before age five per 1,000 live births.\nA complete response can still contain several different populations. If a request fails or a required field is absent, check the warnings and source metadata before proceeding. An empty table cannot establish a zero rate."
   },
   {
-    "objectID": "about.html#about-these-notes",
-    "href": "about.html#about-these-notes",
-    "title": "Shanlong Ding",
-    "section": "",
-    "text": "I’m Shanlong Ding (丁善龙), a Technical Officer (Data Analyst) at the WHO Regional Office for the Western Pacific in Manila. I work on health indicators, mortality estimation and regional reporting.\nI started this blog to share the parts of an analysis that can be hard to see in a finished figure. In a short example, I check nine country-year observations before plotting measles vaccination coverage."
+    "objectID": "posts/mortality-join/index.html#predict-the-size-of-the-join",
+    "href": "posts/mortality-join/index.html#predict-the-size-of-the-join",
+    "title": "Why two years of child mortality data produced 48 rows in R",
+    "section": "Predict the size of the join",
+    "text": "Predict the size of the join\ntable(who$year)\ntable(un$year)\nwith(who, table(dim1, dim3))\nunique(un[, c(\"dim_age\", \"dim_sex\", \"attr_units\", \"data_source\")])\nnaive &lt;- merge(as.data.frame(who), as.data.frame(un), by = c(\"iso3\", \"year\"))\nnrow(naive)\nOn 23 December 2026 I found eight WHO rows and three UN rows per year. Each WHO row matched all three UN rows for the same year. That makes 8 × 3 × 2 = 48 combinations.\n\n\n\nEach year gives 24 possible pairs. The outlined cell matches the national total for both sexes in the two sources.\n\n\nThe useful clue was the cross-tabulation. WHO had national estimates for males, females and both sexes. The both-sex rows also included five wealth quintiles. Selecting both sexes alone would still leave six WHO estimates for each year. Keeping the first one would make the result depend on row order."
   },
   {
-    "objectID": "about.html#tools-i-maintain",
-    "href": "about.html#tools-i-maintain",
-    "title": "Shanlong Ding",
-    "section": "Tools I maintain",
-    "text": "Tools I maintain\nI maintain three packages on CRAN. DSIR retrieves health indicators and helps check their definitions. exmort compares recorded deaths with statistical baselines. cataScience turns a cat café into a bilingual data classroom.\nI also work on statistical graphics, source checks for AI-assisted searches and SPAR self-assessment data."
+    "objectID": "posts/mortality-join/index.html#make-the-intended-population-explicit",
+    "href": "posts/mortality-join/index.html#make-the-intended-population-explicit",
+    "title": "Why two years of child mortality data produced 48 rows in R",
+    "section": "Make the intended population explicit",
+    "text": "Make the intended population explicit\nFor this comparison I want both sexes, the under-five age group and the national total across wealth groups. On the UN side I keep the global reporting series and check the unit. The code stops if a national estimate is missing or duplicated.\nkeys &lt;- c(\"iso3\", \"year\", \"value_num\")\nw &lt;- subset(as.data.frame(who), dim1 == \"SEX_BTSX\" &\n            dim2 == \"AGEGROUP_YEARSUNDER5\" & dim3 == \"WEALTHQUINTILE_TOTL\")\nu &lt;- subset(as.data.frame(un), dim_sex == \"BOTHSEX\" & dim_age == \"&lt;5Y\" &\n            dim_reporting_type == \"G\" & attr_units == \"PER_1000_LIVE_BIRTHS\")\n\n# Require one finite national estimate per requested year in each table.\nfor (x in list(w, u)) {\n  stopifnot(nrow(x) == 2L, all(x$iso3 == \"PHL\"), setequal(x$year, 2022:2023),\n            all(is.finite(x$value_num)))\n}\npaired &lt;- merge(w[keys], u[keys], by = c(\"iso3\", \"year\"),\n                suffixes = c(\".who\", \".un\"))\npaired\nThe result has two rows, one per year, and a separate rate column for each provider. Keep the full precision for comparison. In this extract the rates agreed to two decimal places.\nThe UN field data_source identified the UN Inter-agency Group for Child Mortality Estimation (UN IGME). The two services may distribute estimates from the same underlying work. Agreement here tells me I matched compatible records in this extract. It cannot independently validate the mortality estimates or establish that every historical edition agrees."
   },
   {
-    "objectID": "about.html#background",
-    "href": "about.html#background",
-    "title": "Shanlong Ding",
-    "section": "Background",
-    "text": "Background\nBefore moving to Manila, I worked on health security at WHO headquarters in Geneva. I hold a doctorate in medical sciences from Peking University. My doctoral research focused on hepatocellular carcinoma associated with hepatitis B virus infection.\nSelected publications · 中文简介 · Contact me\n\n\n\n\n\n\nThe views expressed on this blog are my own and do not necessarily reflect those of my employer."
-  },
-  {
-    "objectID": "coverage.html",
-    "href": "coverage.html",
-    "title": "Check the data before drawing a trend",
-    "section": "",
-    "text": "In 2023, Lao PDR and the Philippines had the same reported coverage for the second dose of measles vaccine, 69%. The two lines meet in the chart. How do we know there is an observation for each country at that point?"
-  },
-  {
-    "objectID": "coverage.html#set-up-the-example",
-    "href": "coverage.html#set-up-the-example",
-    "title": "Check the data before drawing a trend",
-    "section": "Set up the example",
-    "text": "Set up the example\nI used DSIR v0.22.0 and R 4.6.2. The tagged version includes the coverage check used here. To follow along, install it once and start a fresh R session.\n# install.packages(\"remotes\")\nremotes::install_github(\"shanlong-who/DSIR@v0.22.0\", upgrade = \"never\")"
-  },
-  {
-    "objectID": "coverage.html#specify-the-series",
-    "href": "coverage.html#specify-the-series",
-    "title": "Check the data before drawing a trend",
-    "section": "Specify the series",
-    "text": "Specify the series\nI want one value per country per year. I use the WHO Global Health Observatory series MCV2 and specify xMart so that the source is explicit. This step needs an internet connection.\nlibrary(DSIR)\n\ncountries &lt;- c(\"LAO\", \"PHL\", \"VNM\")\nyears &lt;- 2022:2024\nx &lt;- gho_data(\n  \"MCV2\", area = countries, backend = \"xmart\",\n  year_from = min(years), year_to = max(years),\n  keep_dimensions = TRUE, keep_metadata = TRUE\n)\ndsir_metadata(x)$sources\nLook at the indicator definition, unit and population. A table can have nine rows even if it contains a duplicate for one country and a gap for another."
-  },
-  {
-    "objectID": "coverage.html#check-the-country-year-grid",
-    "href": "coverage.html#check-the-country-year-grid",
-    "title": "Check the data before drawing a trend",
-    "section": "Check the country-year grid",
-    "text": "Check the country-year grid\ncoverage &lt;- dsir_check_coverage(x, countries, years)\nprint(coverage[, c(\"iso3\", \"year\", \"status\")])\n\nexpected &lt;- expand.grid(iso3 = countries, year = years)\nkey &lt;- function(d) paste(d$iso3, d$year, sep = \"/\")\nstopifnot(\n  setequal(key(x), key(expected)),\n  !anyDuplicated(key(x)),\n  all(coverage$status %in% \"observed\"),\n  all(is.finite(x$value_num)),\n  all(x$value_num &gt;= 0 & x$value_num &lt;= 100)\n)\nIf a check fails, inspect the original response and its warnings. A duplicate may indicate a second population group. A failed request leaves the value unknown. Filling either case with zero would change the trend."
-  },
-  {
-    "objectID": "coverage.html#read-the-values",
-    "href": "coverage.html#read-the-values",
-    "title": "Check the data before drawing a trend",
-    "section": "Read the values",
-    "text": "Read the values\nThese are the percentages in the 13 December 2026 retrieval. The provider may revise them.\n\n\n\nCountry\n2022\n2023\n2024\n\n\n\n\nLao PDR\n57\n69\n66\n\n\nPhilippines\n64\n69\n71\n\n\nViet Nam\n81\n86\n95\n\n\n\nprint(as.data.frame(x)[, c(\"iso3\", \"year\", \"value_num\")])\nplot(x, type = \"trend\", label_last = TRUE,\n     title = \"Second dose of measles vaccine (MCV2)\",\n     ylab = \"Coverage (%)\")\nThe 2023 values coincide. Between 2023 and 2024, coverage fell by three percentage points in Lao PDR and rose by two in the Philippines. The chart shows the change. Explaining why it happened requires more evidence.\nFor a reproducible report, keep the retrieved object with its metadata, the package version and the date. See the snapshot guide and the DSIR function guide.\nAll notes · 中文项目介绍"
-  },
-  {
-    "objectID": "posts/dsir-0-10-0/index.html",
-    "href": "posts/dsir-0-10-0/index.html",
-    "title": "DSIR 0.10.0: keep the detail behind health indicators",
-    "section": "",
-    "text": "The first DSIR post introduced a shared format for WHO GHO and UN SDG data. DSIR 0.10.0 adds ways to inspect and keep the detail behind each observation: population breakdowns, units, sources, and notes. Both cleaners still return the same 15 columns by default.\nThese examples require DSIR 0.10.0 or later and dplyr. See the public repository for installation instructions. The first two examples call the live UN SDG API; the displayed results were retrieved on 4 October 2026.\nsuppressPackageStartupMessages(library(DSIR))\nsuppressPackageStartupMessages(library(dplyr))\n\nstopifnot(packageVersion(\"DSIR\") &gt;= \"0.10.0\")"
-  },
-  {
-    "objectID": "posts/dsir-0-10-0/index.html#look-up-official-dimension-codes",
-    "href": "posts/dsir-0-10-0/index.html#look-up-official-dimension-codes",
-    "title": "DSIR 0.10.0: keep the detail behind health indicators",
-    "section": "1. Look up official dimension codes",
-    "text": "1. Look up official dimension codes\nsdg_dimensions() reads series-specific code lists without downloading observations. include_attributes = TRUE also includes attributes such as units and data nature. Here we inspect age and sex codes for the SDG 3.8.2 series used below.\n\ncodebook &lt;- suppressMessages(sdg_dimensions(\n  \"3.8.2\", series = \"SH_OOP_XPD_EARNNET40\",\n  include_attributes = TRUE\n))\nstopifnot(nrow(codebook) &gt; 0L)\n\ncodebook %&gt;%\n  filter(kind == \"dimension\", dimension %in% c(\"Age\", \"Sex\")) %&gt;%\n  select(dimension, code, label, sdmx) %&gt;%\n  head(8L)\n\n# A tibble: 6 × 4\n  dimension code    label                              sdmx  \n  &lt;chr&gt;     &lt;chr&gt;   &lt;chr&gt;                              &lt;chr&gt; \n1 Age       0-59    under 59 years old                 Y0T59 \n2 Age       60+     60 years old and over              Y_GE60\n3 Age       ALLAGE  All age ranges or no breaks by age _T    \n4 Sex       BOTHSEX Both sexes                         _T    \n5 Sex       FEMALE  Female                             F     \n6 Sex       MALE    Male                               M     \n\n\nUse code in filters: the alternative sdmx representation can differ. A category in the codebook does not guarantee observations for every country."
-  },
-  {
-    "objectID": "posts/dsir-0-10-0/index.html#select-a-stratum-and-retain-its-context",
-    "href": "posts/dsir-0-10-0/index.html#select-a-stratum-and-retain-its-context",
-    "title": "DSIR 0.10.0: keep the detail behind health indicators",
-    "section": "2. Select a stratum and retain its context",
-    "text": "2. Select a stratum and retain its context\nThis follows the documented national-total example for the Philippines. Dimension names and codes are exact and case-sensitive.\n\nnational.raw &lt;- suppressMessages(sdg_data(\n  \"3.8.2\", area = \"PHL\",\n  series = \"SH_OOP_XPD_EARNNET40\",\n  dimensions = list(\n    Age = \"ALLAGE\", Location = \"ALLAREA\", Sex = \"BOTHSEX\",\n    Quantile = \"_T\", Type_of_household = \"_T\"\n  )\n))\nstopifnot(nrow(national.raw) &gt; 0L)\n\nnational &lt;- sdg_clean(\n  national.raw, keep_dimensions = TRUE, keep_metadata = TRUE\n)\n\nnational %&gt;%\n  select(iso3, year, value_num, dim_sex, attr_units, attr_nature) %&gt;%\n  tail(5L)\n\n# A tibble: 5 × 6\n  iso3   year value_num dim_sex attr_units attr_nature\n  &lt;chr&gt; &lt;int&gt;     &lt;dbl&gt; &lt;chr&gt;   &lt;chr&gt;      &lt;chr&gt;      \n1 PHL    2012      36.8 BOTHSEX PERCENT    G          \n2 PHL    2015      35.2 BOTHSEX PERCENT    G          \n3 PHL    2018      31.6 BOTHSEX PERCENT    C          \n4 PHL    2021      33.8 BOTHSEX PERCENT    C          \n5 PHL    2023      31.0 BOTHSEX PERCENT    C          \n\n\nkeep_dimensions = TRUE appends named SDG columns such as dim_age and dim_sex; dim1 through dim3 remain GHO-only positions. keep_metadata = TRUE retains observation attributes, source and time context, and all footnotes and linked codes. Notes and linked codes are list-columns. See sdg_clean().\nThe filters run locally after all pages are downloaded. They do not reduce the number of pages fetched. DSIR checks declared page numbers, page counts, and total row counts before filtering. An inconsistent or incomplete download warns and returns no rows; counts omitted by the API cannot be verified. A requested dimension absent from the response also warns and returns no rows. sdg_coverage() accepts the same filters and now retains download warnings."
-  },
-  {
-    "objectID": "posts/dsir-0-10-0/index.html#save-the-result-for-reuse",
-    "href": "posts/dsir-0-10-0/index.html#save-the-result-for-reuse",
-    "title": "DSIR 0.10.0: keep the detail behind health indicators",
-    "section": "3. Save the result for reuse",
-    "text": "3. Save the result for reuse\nsnapshot(), added in 0.9.0, saves an expression’s result as an RDS file. RDS preserves the list-columns above. The second call proves that an existing snapshot is read without evaluating the expression again.\n\nsnapshot.path &lt;- file.path(tempdir(), \"sdg-3-8-2-phl-national.rds\")\nsaved &lt;- suppressMessages(snapshot(national, file = snapshot.path))\nreused &lt;- suppressMessages(snapshot(\n  stop(\"This expression should not run.\"), file = snapshot.path\n))\nidentical(saved, reused)\n\n[1] TRUE\n\n\nFor reuse across R sessions, choose a fixed path in your project instead of tempdir(). refresh = TRUE re-evaluates the expression; put an API pull inside that expression when a refresh should download data again. An empty refresh is never written over a good snapshot; the older result is returned with a warning."
-  },
-  {
-    "objectID": "posts/dsir-0-10-0/index.html#other-changes-worth-knowing",
-    "href": "posts/dsir-0-10-0/index.html#other-changes-worth-knowing",
-    "title": "DSIR 0.10.0: keep the detail behind health indicators",
-    "section": "Other changes worth knowing",
-    "text": "Other changes worth knowing\nFor GHO, gho_clean() can now retain each row’s dimension types (dim1_type through dim3_type), identifiers, source codes, time context, update timestamps, and comments. Types are copied from source fields rather than inferred from codes. bind_indicators() now preserves extra columns and fills missing fields when inputs have different dimensions.\nVersion 0.9.0 also added age_standardize() for direct age standardization with optional Fay-Feuer gamma confidence intervals, and life_table() for period life tables from age-specific mortality rates. The release notes describe the full changes."
-  },
-  {
-    "objectID": "posts/ggforma-panel-alignment/index.html",
-    "href": "posts/ggforma-panel-alignment/index.html",
-    "title": "Why two aligned plots can still be 4 mm off",
-    "section": "",
-    "text": "Follow the orange line at 2 minutes down from the histogram to the scatter plot. It lands a little to the right of the line below. At 5 minutes, the error goes the other way.\nI gave both plots the same x limits and aligned the left and right edges of their panels. The two-minute marks still ended up 4.1 mm apart in a 180 mm wide PNG. Moving the whole histogram to the left would help at one end and make the other end worse.\nHere’s how to find the cause with R’s built-in faithful data. I maintain ggforma, the package I use to combine the plots and measure their panels.\nDownload the complete R script or run the chunks below in order in an empty folder. The script writes two PNGs and checks the result. I used R 4.6.2, ggplot2 4.0.4, lattice 0.23-1 and ggforma 0.3.0."
-  },
-  {
-    "objectID": "posts/ggforma-panel-alignment/index.html#draw-the-same-guides-twice",
-    "href": "posts/ggforma-panel-alignment/index.html#draw-the-same-guides-twice",
-    "title": "Why two aligned plots can still be 4 mm off",
-    "section": "Draw the same guides twice",
-    "text": "Draw the same guides twice\nFor a fresh R installation, run this once. The GitHub tag pins the version of ggforma used here.\ninstall.packages(c(\"ggplot2\", \"lattice\", \"ragg\", \"remotes\"))\nremotes::install_github(\"shanlong-who/ggforma@v0.3.0\", upgrade = \"never\")\nEach of the 272 rows describes an eruption of Old Faithful. The histogram counts eruptions by duration. The scatter plot shows the waiting time until the next eruption. Both plots use minutes of eruption duration on the horizontal axis.\n\nlibrary(ggplot2)\nlibrary(lattice)\nlibrary(ggforma)\n\nlimits &lt;- c(1, 6)\nmarks &lt;- c(2, 5)\nblue &lt;- palette.colors(palette = \"Okabe-Ito\")[6]\norange &lt;- palette.colors(palette = \"Okabe-Ito\")[7]\n\nhistogram &lt;- ggplot(faithful, aes(x = eruptions)) +\n  geom_histogram(binwidth = 0.2, boundary = 1, fill = blue,\n                 colour = \"white\", linewidth = 0.25) +\n  geom_vline(xintercept = marks, colour = orange, linewidth = 0.8) +\n  coord_cartesian(xlim = limits) +\n  labs(x = NULL, y = \"Eruptions\") +\n  theme_forma(grid = \"y\")\n\nscatter &lt;- xyplot(\n  waiting ~ eruptions, data = faithful, xlim = limits,\n  xlab = \"Eruption duration (min)\", ylab = \"Wait (min)\",\n  panel = function(x, y, ...) {\n    panel.xyplot(x, y, pch = 16, col = blue, alpha = 0.6)\n    panel.abline(v = marks, col = orange, lwd = 2.3)\n  }\n)"
-  },
-  {
-    "objectID": "posts/ggforma-panel-alignment/index.html#check-the-edges-and-the-scale",
-    "href": "posts/ggforma-panel-alignment/index.html#check-the-edges-and-the-scale",
-    "title": "Why two aligned plots can still be 4 mm off",
-    "section": "Check the edges and the scale",
-    "text": "Check the edges and the scale\nWith align = \"panel\", ggplus() lines up the plotting regions in this column. Each plot still controls its own scale. I ask save_forma() for the layout measured while drawing the PNG, so I can check the exact output size and device I used. Width, height and the extra gap are all in millimetres.\n\nbefore &lt;- ggplus(histogram, scatter, ncol = 1, align = \"panel\", gap = 2)\nfirst &lt;- save_forma(\"before.png\", before, width = 180, height = 150,\n                    dpi = 180, details = TRUE)\n\nx_range &lt;- function(plot) {\n  ggplot_build(plot)$layout$panel_params[[1]]$x.range\n}\nedges &lt;- function(report) {\n  forma_layout(report)[, c(\"engine\", \"left_mm\", \"right_mm\")]\n}\nprint(edges(first))\n\n   engine  left_mm right_mm\n1 ggplot2 19.22035 169.6833\n2 lattice 19.22035 169.6833\n\nprint(x_range(histogram))\n\n[1] 0.75 6.25\n\nprint(scatter$x.limits)\n\n[1] 1 6\n\n\nRead the first two rows together. Both panels start at about 19.22 mm and end at 169.68 mm. Now compare the last two lines. The histogram displays 0.75 to 6.25, while the scatter plot displays 1 to 6. The default expansion on the ggplot2 continuous scale adds 5% of the five-minute range at each end.\nOn a linear axis, the fraction of the way across the panel is (x - lower) / (upper - lower). Two minutes sits 22.7% of the way across the histogram and 20% of the way across the scatter plot. Multiply that difference by the panel width to get the shift on the page.\n\nfraction &lt;- function(x, limits) (x - limits[1]) / diff(limits)\nbounds &lt;- edges(first)\nspan &lt;- bounds$right_mm[1] - bounds$left_mm[1]\nshift.mm &lt;- span * (fraction(2, x_range(histogram)) -\n                    fraction(2, scatter$x.limits))\nprint(round(shift.mm, 2))\n\n[1] 4.1\n\n\nThis also explains why checking only the centre can be misleading. Both ranges have the same midpoint, 3.5 minutes. A single guide there would line up perfectly."
-  },
-  {
-    "objectID": "posts/ggforma-panel-alignment/index.html#change-one-scale-setting",
-    "href": "posts/ggforma-panel-alignment/index.html#change-one-scale-setting",
-    "title": "Why two aligned plots can still be 4 mm off",
-    "section": "Change one scale setting",
-    "text": "Change one scale setting\nI keep the original histogram bins and the scatter plot. Setting expand = c(0, 0) removes the extra space at the ends of the histogram’s x-axis.\n\nfixed &lt;- histogram + scale_x_continuous(expand = c(0, 0))\nafter &lt;- ggplus(fixed, scatter, ncol = 1, align = \"panel\", gap = 2)\nlast &lt;- save_forma(\"after.png\", after, width = 180, height = 150,\n                   dpi = 180, details = TRUE)\nprint(edges(last))\n\n   engine  left_mm right_mm\n1 ggplot2 19.22035 169.6833\n2 lattice 19.22035 169.6833\n\nprint(x_range(fixed))\n\n[1] 1 6\n\n\n\n\n\nAfter correction. The orange guides now line up at both two and five minutes. Shorter eruptions tend to precede shorter waits.\n\n\nNow you can read straight down from the cluster of short eruptions near two minutes to the shorter waits below. Both pairs of guides line up, even though the two plotting systems choose different tick labels."
-  },
-  {
-    "objectID": "posts/ggforma-panel-alignment/index.html#make-the-check-repeatable",
-    "href": "posts/ggforma-panel-alignment/index.html#make-the-check-repeatable",
-    "title": "Why two aligned plots can still be 4 mm off",
-    "section": "Make the check repeatable",
-    "text": "Make the check repeatable\nFor these two increasing linear axes, I check the edges to within 0.01 mm and compare the displayed ranges. I also check that the histogram still counts all 272 eruptions.\n\nfor (report in list(first, last)) {\n  panel.edges &lt;- edges(report)\n  stopifnot(nrow(panel.edges) == 2L,\n            abs(diff(panel.edges$left_mm)) &lt; 0.01,\n            abs(diff(panel.edges$right_mm)) &lt; 0.01)\n}\nstopifnot(shift.mm &gt; 0,\n          isTRUE(all.equal(x_range(fixed), scatter$x.limits)),\n          sum(ggplot_build(fixed)$data[[1]]$count) == nrow(faithful))\n\nThe exact measurements can change with fonts and devices. If you resize the figure for a report, run the check at the new size. For a log scale, reversed axis or date axis, also check how each plot transforms the values. Two well-separated reference lines are a useful quick test.\nFor more examples, see combining plots with ggforma."
+    "objectID": "posts/mortality-join/index.html#keep-enough-information-to-repeat-the-comparison",
+    "href": "posts/mortality-join/index.html#keep-enough-information-to-repeat-the-comparison",
+    "title": "Why two years of child mortality data produced 48 rows in R",
+    "section": "Keep enough information to repeat the comparison",
+    "text": "Keep enough information to repeat the comparison\ndsir_citation(who)\ndsir_citation(un)\ncitation(\"DSIR\")\nSave the original extracts where permitted. Record the provider, edition if known, retrieval date and the selection rules. If next year’s download differs, check whether a source revised an earlier estimate, changed a population code or rounded a value differently. Keep missing years visible. For a larger project, construct the expected country-year grid and check each source against it before joining.\nThe indicator guide covers provider codes and filters. The snapshot example shows how to compare two versions of a single source."
   }
 ]
