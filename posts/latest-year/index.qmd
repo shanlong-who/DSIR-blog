@@ -1,0 +1,136 @@
+---
+title: "Can I call this a 2025 table? Checking five health indicators in R"
+subtitle: "A Lao PDR example with the DSIR Field Kit"
+description: "Five rows say 2025. Only two contain estimates. Use R to choose a defensible year for a country brief, then turn the same data into a classroom exercise and a check on an AI answer."
+date: "2026-12-24T10:37:28+08:00"
+author: "Shanlong Ding"
+categories: [R, DSIR, Data quality, Teaching]
+image: years.png
+image-alt: "In Lao PDR all five indicators have estimates for 2024. Only the two vaccination series have estimates for 2025."
+toc: false
+resources:
+  - latest-year.R
+---
+
+Did coverage of the second dose of measles vaccine in Lao PDR go up or down?
+
+If I take the last two years in the vaccination series, it went **up four percentage points**. If I take the last two years with data for all five indicators in my country brief, it went **down five percentage points**. Both calculations use the same file.
+
+Here is the table I would want to see before writing the headline.
+
+![Lao PDR estimates in the DSIR Field Kit. The dark column marks the most recent year shared by all five indicators. Missing means the file contains no estimate for that year.](years.png)
+
+I maintain [DSIR](https://shanlong-who.github.io/DSIR/), an R package for working with global health data. I built four resources around it. The resources are available in English, [中文](https://shanlong-who.github.io/kit/zh/) or [français](https://shanlong-who.github.io/kit/fr/) using the same data. You can run the R code below without downloading the kit.
+
+## 1. Find the year behind each number
+
+Open the [194-country atlas](https://shanlong-who.github.io/atlas/), search for **LAO** and look at the annual estimates. Trace the measles row from left to right. Coverage was 59% in 2023, 54% in 2024 and 58% in 2025. Now look at under-five mortality. The last estimate is for 2024.
+
+There is a trap in the CSV. Filtering on `year == 2025` returns five rows, one for each indicator. Three of those rows have an empty estimate. A count of rows alone would give me a very convincing wrong answer.
+
+## 2. Build two tables from one file
+
+The [DSIR Field Kit](https://shanlong-who.github.io/kit/) includes the country reports, data and R scripts. For offline use, download the English kit, extract it and open `START.html`. The file for this example is `reports/LAO/observations.csv`. The code reads the same file online, so you can try it without downloading the whole kit.
+
+[Download the complete R script, including the figure](https://shanlong-who.github.io/DSIR-blog/posts/latest-year/latest-year.R). I ran it with R 4.6.2 and DSIR 1.1.2. The figure also uses ggplot2. If you have DSIR 1.0.0, the endpoint check requires a newer version. To reproduce my setup, run this once in a fresh R session.
+
+```r
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes")
+}
+remotes::install_github("shanlong-who/DSIR@v1.1.2", upgrade = "never")
+```
+
+First I check that each indicator has at most one row per year in this single-country file. Then I ask [`dsir_preflight()`](https://shanlong-who.github.io/DSIR/reference/dsir_preflight.html) whether each series has an estimate at the end of a proposed 2020–2025 comparison. I run the check separately for each indicator because the sources and units differ.
+
+```r
+library(DSIR)
+
+url <- paste0(
+  "https://shanlong-who.github.io/dsir-country-profile/",
+  "field-kit/reports/LAO/observations.csv"
+)
+x <- read.csv(url, na.strings = c("", "NA"), encoding = "UTF-8")
+
+stopifnot(
+  all(x$iso3 == "LAO"),
+  !anyDuplicated(x[c("source_id", "year")])
+)
+by.series <- split(x, x$source_id)
+
+check_end <- function(d, last.year) {
+  check <- dsir_preflight(
+    d, value = "estimate", start = 2020, end = last.year,
+    method = "endpoint", scale = "identity"
+  )
+  check$results$missing_end
+}
+
+vapply(by.series, check_end, logical(1), last.year = 2025)
+```
+
+`TRUE` means the requested endpoint is missing. I get it for neonatal mortality, under-five mortality and tuberculosis incidence. Neither vaccination series has that problem.
+
+For a **latest available** table, I keep each indicator's own year. For a **single-year** table, I collect the years with finite estimates for each indicator and take the intersection. This also handles a gap in the middle of a series. Taking the earliest of the five end dates could miss such a gap.
+
+```r
+available_years <- function(d) {
+  d$year[is.finite(d$estimate)]
+}
+
+years <- lapply(by.series, available_years)
+shared <- Reduce(intersect, years)
+if (!length(shared)) stop("No year covers every series.")
+common.year <- max(shared)
+
+latest <- do.call(rbind, lapply(by.series, function(d) {
+  d[d$year == max(available_years(d)), ]
+}))
+snapshot <- subset(x, year == common.year)
+cols <- c("indicator", "year", "estimate", "unit")
+print(latest[cols], row.names = FALSE, digits = 4)
+print(snapshot[cols], row.names = FALSE, digits = 4)
+```
+
+In this extract, **2024** is the most recent common year. That answers the title question. I would label the full table *Lao PDR, 2024*. If the brief needs the newest vaccination figures, I would use *Latest available estimates, Lao PDR* and keep the year beside every value.
+
+The choice even changes the direction of the last annual change in the measles row.
+
+```r
+mcv2 <- subset(x, source_id == "IM_MCV2")
+coverage <- setNames(mcv2$estimate, mcv2$year)
+stopifnot(all(is.finite(coverage[c("2023", "2024", "2025")])))
+diff(coverage[c("2023", "2024", "2025")])
+```
+
+```text
+2024 2025
+  -5    4
+```
+
+These are percentage points. A reader who sees only the increase could easily miss that the 2025 estimate was still one point below 2023. The three estimates alone cannot tell us what caused either change.
+
+## 3. Give the class a decision to make
+
+The [teaching materials](https://shanlong-who.github.io/teach/) include slides, a student workbook and an instructor guide. Here is a ten-minute exercise to add to the workshop.
+
+Give one group the five most recent estimates with their years. Give another group the 2024 table. Ask each group to write a headline for the same country brief. Then swap tables and ask which words in the headline they would change.
+
+The useful discussion starts when someone asks, “What did you mean by latest?” Ask the class to put the two years used in each calculation directly in the sentence.
+
+## 4. Check an AI answer against the rows
+
+The [AI guide](https://shanlong-who.github.io/ai/) shows how to give an assistant a small set of public observations and ask for a traceable answer. Try copying the 2023–2025 rows from the atlas into a chat with this question.
+
+> Using only these rows, can I label all five indicators as 2025 estimates? List the latest year and unit for each indicator. Identify the most recent year they share. Quote the two measles coverage values you used to calculate the latest annual change. Leave missing estimates blank.
+
+I check the answer against `latest` and `snapshot`. If it reports 29.4 under-five deaths per 1,000 live births in **2025**, the number will look familiar. The year is wrong. In this file, 29.4 is the rounded **2024** estimate.
+
+That is the check I would keep even on a crowded slide. Leave the year next to the number.
+
+## Data and reproducibility
+
+The [Field Kit 1.0.1 release](https://github.com/shanlong-who/dsir-country-profile/releases/tag/field-kit-v1.0.1) preserves the example used here. The estimates were retrieved on 19 December 2026. The figure rounds mortality rates to one decimal place. Source agencies can revise historical series, so the years and results above apply to this snapshot.
+
+- Vaccination coverage comes from [WHO/UNICEF estimates of national immunization coverage](https://data.unicef.org/resources/dataset/immunization/), 2025 revision. Mortality estimates come from the [UN Inter-agency Group for Child Mortality Estimation](https://childmortality.org/). Both were accessed through the UNICEF Data Warehouse under [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/).
+- Tuberculosis incidence comes from WHO's Global Tuberculosis Report via [World Development Indicators](https://data.worldbank.org/indicator/SH.TBS.INCD) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The CSV retains the source, retrieval date and terms for each row.

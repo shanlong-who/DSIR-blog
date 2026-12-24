@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/latest-year/index.html",
       "/posts/mortality-join/index.html",
       "/posts/ggforma-panel-alignment/index.html",
       "/posts/nine-rows/index.html",
