@@ -17,7 +17,376 @@
 <width>144</width>
 </image>
 <generator>quarto-1.10.18</generator>
-<lastBuildDate>Wed, 23 Dec 2026 12:25:20 GMT</lastBuildDate>
+<lastBuildDate>Thu, 24 Dec 2026 02:37:28 GMT</lastBuildDate>
+<item>
+  <title>Can I call this a 2025 table? Checking five health indicators in R</title>
+  <dc:creator>Shanlong Ding</dc:creator>
+  <link>https://shanlong-who.github.io/DSIR-blog/posts/latest-year/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Did coverage of the second dose of measles vaccine in Lao PDR go up or down?</p>
+<p>If I take the last two years in the vaccination series, it went <strong>up four percentage points</strong>. If I take the last two years with data for all five indicators in my country brief, it went <strong>down five percentage points</strong>. Both calculations use the same file.</p>
+<p>Here is the table I would want to see before writing the headline.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://shanlong-who.github.io/DSIR-blog/posts/latest-year/years.png" class="img-fluid figure-img"></p>
+<figcaption>Lao PDR estimates in the DSIR Field Kit. The dark column marks the most recent year shared by all five indicators. Missing means the file contains no estimate for that year.</figcaption>
+</figure>
+</div>
+<p>I maintain <a href="https://shanlong-who.github.io/DSIR/">DSIR</a>, an R package for working with global health data. I built four resources around it. The resources are available in English, <a href="https://shanlong-who.github.io/kit/zh/">中文</a> or <a href="https://shanlong-who.github.io/kit/fr/">français</a> using the same data. You can run the R code below without downloading the kit.</p>
+<section id="find-the-year-behind-each-number" class="level2">
+<h2 class="anchored" data-anchor-id="find-the-year-behind-each-number">1. Find the year behind each number</h2>
+<p>Open the <a href="https://shanlong-who.github.io/atlas/">194-country atlas</a>, search for <strong>LAO</strong> and look at the annual estimates. Trace the measles row from left to right. Coverage was 59% in 2023, 54% in 2024 and 58% in 2025. Now look at under-five mortality. The last estimate is for 2024.</p>
+<p>There is a trap in the CSV. Filtering on <code>year == 2025</code> returns five rows, one for each indicator. Three of those rows have an empty estimate. A count of rows alone would give me a very convincing wrong answer.</p>
+</section>
+<section id="build-two-tables-from-one-file" class="level2">
+<h2 class="anchored" data-anchor-id="build-two-tables-from-one-file">2. Build two tables from one file</h2>
+<p>The <a href="https://shanlong-who.github.io/kit/">DSIR Field Kit</a> includes the country reports, data and R scripts. For offline use, download the English kit, extract it and open <code>START.html</code>. The file for this example is <code>reports/LAO/observations.csv</code>. The code reads the same file online, so you can try it without downloading the whole kit.</p>
+<p><a href="https://shanlong-who.github.io/DSIR-blog/posts/latest-year/latest-year.R">Download the complete R script, including the figure</a>. I ran it with R 4.6.2 and DSIR 1.1.2. The figure also uses ggplot2. If you have DSIR 1.0.0, the endpoint check requires a newer version. To reproduce my setup, run this once in a fresh R session.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> (<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">!</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">requireNamespace</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"remotes"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">quietly =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>)) {</span>
+<span id="cb1-2">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">install.packages</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"remotes"</span>)</span>
+<span id="cb1-3">}</span>
+<span id="cb1-4">remotes<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">::</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">install_github</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"shanlong-who/DSIR@v1.1.2"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">upgrade =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"never"</span>)</span></code></pre></div></div>
+<p>First I check that each indicator has at most one row per year in this single-country file. Then I ask <a href="https://shanlong-who.github.io/DSIR/reference/dsir_preflight.html"><code>dsir_preflight()</code></a> whether each series has an estimate at the end of a proposed 2020–2025 comparison. I run the check separately for each indicator because the sources and units differ.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(DSIR)</span>
+<span id="cb2-2"></span>
+<span id="cb2-3">url <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">paste0</span>(</span>
+<span id="cb2-4">  <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"https://shanlong-who.github.io/dsir-country-profile/"</span>,</span>
+<span id="cb2-5">  <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"field-kit/reports/LAO/observations.csv"</span></span>
+<span id="cb2-6">)</span>
+<span id="cb2-7">x <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">read.csv</span>(url, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">na.strings =</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">""</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"NA"</span>), <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">encoding =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"UTF-8"</span>)</span>
+<span id="cb2-8"></span>
+<span id="cb2-9"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stopifnot</span>(</span>
+<span id="cb2-10">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">all</span>(x<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>iso3 <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"LAO"</span>),</span>
+<span id="cb2-11">  <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">!</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">anyDuplicated</span>(x[<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"source_id"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"year"</span>)])</span>
+<span id="cb2-12">)</span>
+<span id="cb2-13">by.series <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">split</span>(x, x<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>source_id)</span>
+<span id="cb2-14"></span>
+<span id="cb2-15">check_end <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(d, last.year) {</span>
+<span id="cb2-16">  check <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">dsir_preflight</span>(</span>
+<span id="cb2-17">    d, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">value =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"estimate"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">start =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2020</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">end =</span> last.year,</span>
+<span id="cb2-18">    <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">method =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"endpoint"</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">scale =</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"identity"</span></span>
+<span id="cb2-19">  )</span>
+<span id="cb2-20">  check<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>results<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>missing_end</span>
+<span id="cb2-21">}</span>
+<span id="cb2-22"></span>
+<span id="cb2-23"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">vapply</span>(by.series, check_end, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">logical</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>), <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">last.year =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2025</span>)</span></code></pre></div></div>
+<p><code>TRUE</code> means the requested endpoint is missing. I get it for neonatal mortality, under-five mortality and tuberculosis incidence. Neither vaccination series has that problem.</p>
+<p>For a <strong>latest available</strong> table, I keep each indicator’s own year. For a <strong>single-year</strong> table, I collect the years with finite estimates for each indicator and take the intersection. This also handles a gap in the middle of a series. Taking the earliest of the five end dates could miss such a gap.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">available_years <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(d) {</span>
+<span id="cb3-2">  d<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>year[<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">is.finite</span>(d<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>estimate)]</span>
+<span id="cb3-3">}</span>
+<span id="cb3-4"></span>
+<span id="cb3-5">years <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">lapply</span>(by.series, available_years)</span>
+<span id="cb3-6">shared <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Reduce</span>(intersect, years)</span>
+<span id="cb3-7"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> (<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">!</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">length</span>(shared)) <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stop</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"No year covers every series."</span>)</span>
+<span id="cb3-8">common.year <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(shared)</span>
+<span id="cb3-9"></span>
+<span id="cb3-10">latest <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">do.call</span>(rbind, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">lapply</span>(by.series, <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(d) {</span>
+<span id="cb3-11">  d[d<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>year <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">available_years</span>(d)), ]</span>
+<span id="cb3-12">}))</span>
+<span id="cb3-13">snapshot <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">subset</span>(x, year <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> common.year)</span>
+<span id="cb3-14">cols <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"indicator"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"year"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"estimate"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"unit"</span>)</span>
+<span id="cb3-15"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(latest[cols], <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">row.names =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">FALSE</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">digits =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)</span>
+<span id="cb3-16"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">print</span>(snapshot[cols], <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">row.names =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">FALSE</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">digits =</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)</span></code></pre></div></div>
+<p>In this extract, <strong>2024</strong> is the most recent common year. That answers the title question. I would label the full table <em>Lao PDR, 2024</em>. If the brief needs the newest vaccination figures, I would use <em>Latest available estimates, Lao PDR</em> and keep the year beside every value.</p>
+<p>The choice even changes the direction of the last annual change in the measles row.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1">mcv2 <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">subset</span>(x, source_id <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"IM_MCV2"</span>)</span>
+<span id="cb4-2">coverage <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">setNames</span>(mcv2<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>estimate, mcv2<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>year)</span>
+<span id="cb4-3"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">stopifnot</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">all</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">is.finite</span>(coverage[<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2023"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2024"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2025"</span>)])))</span>
+<span id="cb4-4"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(coverage[<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2023"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2024"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2025"</span>)])</span></code></pre></div></div>
+<pre class="text"><code>2024 2025
+  -5    4</code></pre>
+<p>These are percentage points. A reader who sees only the increase could easily miss that the 2025 estimate was still one point below 2023. The three estimates alone cannot tell us what caused either change.</p>
+</section>
+<section id="give-the-class-a-decision-to-make" class="level2">
+<h2 class="anchored" data-anchor-id="give-the-class-a-decision-to-make">3. Give the class a decision to make</h2>
+<p>The <a href="https://shanlong-who.github.io/teach/">teaching materials</a> include slides, a student workbook and an instructor guide. Here is a ten-minute exercise to add to the workshop.</p>
+<p>Give one group the five most recent estimates with their years. Give another group the 2024 table. Ask each group to write a headline for the same country brief. Then swap tables and ask which words in the headline they would change.</p>
+<p>The useful discussion starts when someone asks, “What did you mean by latest?” Ask the class to put the two years used in each calculation directly in the sentence.</p>
+</section>
+<section id="check-an-ai-answer-against-the-rows" class="level2">
+<h2 class="anchored" data-anchor-id="check-an-ai-answer-against-the-rows">4. Check an AI answer against the rows</h2>
+<p>The <a href="https://shanlong-who.github.io/ai/">AI guide</a> shows how to give an assistant a small set of public observations and ask for a traceable answer. Try copying the 2023–2025 rows from the atlas into a chat with this question.</p>
+<blockquote class="blockquote">
+<p>Using only these rows, can I label all five indicators as 2025 estimates? List the latest year and unit for each indicator. Identify the most recent year they share. Quote the two measles coverage values you used to calculate the latest annual change. Leave missing estimates blank.</p>
+</blockquote>
+<p>I check the answer against <code>latest</code> and <code>snapshot</code>. If it reports 29.4 under-five deaths per 1,000 live births in <strong>2025</strong>, the number will look familiar. The year is wrong. In this file, 29.4 is the rounded <strong>2024</strong> estimate.</p>
+<p>That is the check I would keep even on a crowded slide. Leave the year next to the number.</p>
+</section>
+<section id="data-and-reproducibility" class="level2">
+<h2 class="anchored" data-anchor-id="data-and-reproducibility">Data and reproducibility</h2>
+<p>The <a href="https://github.com/shanlong-who/dsir-country-profile/releases/tag/field-kit-v1.0.1">Field Kit 1.0.1 release</a> preserves the example used here. The estimates were retrieved on 19 December 2026. The figure rounds mortality rates to one decimal place. Source agencies can revise historical series, so the years and results above apply to this snapshot.</p>
+<ul>
+<li>Vaccination coverage comes from <a href="https://data.unicef.org/resources/dataset/immunization/">WHO/UNICEF estimates of national immunization coverage</a>, 2025 revision. Mortality estimates come from the <a href="https://childmortality.org/">UN Inter-agency Group for Child Mortality Estimation</a>. Both were accessed through the UNICEF Data Warehouse under <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>.</li>
+<li>Tuberculosis incidence comes from WHO’s Global Tuberculosis Report via <a href="https://data.worldbank.org/indicator/SH.TBS.INCD">World Development Indicators</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The CSV retains the source, retrieval date and terms for each row.</li>
+</ul>
+
+
+</section>
+
+ ]]></description>
+  <category>R</category>
+  <category>DSIR</category>
+  <category>Data quality</category>
+  <category>Teaching</category>
+  <guid>https://shanlong-who.github.io/DSIR-blog/posts/latest-year/</guid>
+  <pubDate>Thu, 24 Dec 2026 02:37:28 GMT</pubDate>
+  <media:content url="https://shanlong-who.github.io/DSIR-blog/posts/latest-year/years.png" medium="image" type="image/png" height="90" width="144"/>
+</item>
 <item>
   <title>Why two years of child mortality data produced 48 rows in R</title>
   <dc:creator>Shanlong Ding</dc:creator>
